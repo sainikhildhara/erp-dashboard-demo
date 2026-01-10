@@ -1,6 +1,6 @@
 # ERP Dashboard Demo (Frontend)
 
-A production-grade ERP frontend demo built using **React 18 + TypeScript**, designed to showcase scalable UI architecture, role-based access control, and enterprise workflows.
+A production-grade ERP frontend demo built using React 18 + TypeScript, showcasing scalable UI architecture, role-based access control, and complex enterprise workflows.
 
 This repository is a **sanitized demo version** of a real-world ERP system, using mock data to protect business logic and client confidentiality.
 
@@ -32,11 +32,12 @@ This repository is a **sanitized demo version** of a real-world ERP system, usin
 - **User & Role Management** - Complete RBAC administration interface
 - **Reports & Analytics** - Data visualization and export capabilities
 - **Responsive Design** - Mobile-ready UI with Capacitor support
-- **Mock API System** - Offline-capable with realistic API simulation
-
+- **Mock API System** - Offline-capable demo using a service abstraction layer with realistic API simulation
 ---
 
 ## 🧠 Engineering Highlights
+- **Scalable UI Patterns** – Designed to handle large datasets (1k+ rows) with filters, pagination, and export workflows
+
 
 - **Feature-Based Architecture** - Modular organization by domain (products, indents, transfers, etc.)
 - **Reusable Component Library** - Built on Radix UI primitives with consistent design system
