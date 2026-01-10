@@ -7,7 +7,7 @@ import { Checkbox } from "@/shared/components/ui/checkbox";
 import { ArrowLeft, Eye, Package, Calendar, FileText, CheckCircle, XCircle, AlertCircle, ArrowRight, User } from "lucide-react";
 import { Link } from "react-router-dom";
 import AppBar from "@/shared/components/AppBar";
-import { getApiUrl, API_CONFIG } from "@/shared/config/api";
+import { getApiUrl, API_CONFIG, apiFetch } from "@/shared/config/api";
 import { PrivilegeWrapper } from "@/shared/components/ui/privilege-components";
 
 // Interface for Accept Inventory data
@@ -134,7 +134,7 @@ const AcceptInventory = () => {
       const url = getApiUrl('/api/ShowAcceptInventory');
       console.log("Fetching accept inventory from URL:", url);
       
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: "GET",
         headers: {
           ...getAuthHeaders(),
@@ -304,7 +304,7 @@ const AcceptInventory = () => {
       console.log("Rejecting products from URL:", url);
       console.log("Reject request body:", { ids: selectedProducts });
       
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: "POST",
         headers: {
           ...getAuthHeaders(),

@@ -9,7 +9,7 @@ import { Link, useNavigate } from "react-router-dom";
 import AppBar from "@/shared/components/AppBar";
 import { fetchRoles, Role } from "@/features/rbac/services/rolesService";
 import { fetchProjects, Project } from "@/features/products/services/projectsService";
-import { addUser, AddUserRequest } from "@/services/userService";
+import { addUser, AddUserRequest } from "@/features/rbac/services/userService";
 
 const AddUser = () => {
   const navigate = useNavigate();

@@ -360,7 +360,7 @@ const Products = () => {
           timestamp: new Date().toISOString()
         });
         
-        const response = await fetch(fullUrl, {
+        const response = await apiFetch(fullUrl, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',

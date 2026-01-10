@@ -1,6 +1,6 @@
-# Deployment Guide for Constelli Signals
+# Deployment Guide for ERP Demo
 
-This guide will help you deploy the Constelli Signals application to various hosting platforms.
+This guide will help you deploy the ERP Demo application to various hosting platforms.
 
 ## Important: SPA Routing Configuration
 

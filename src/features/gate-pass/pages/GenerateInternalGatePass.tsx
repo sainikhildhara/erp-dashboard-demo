@@ -11,7 +11,7 @@ import { ArrowLeft, Plus, Trash2, FileText, Package, Building2, Search, Loader2 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Badge } from "@/shared/components/ui/badge";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
-import { generateGatePassNumber, getNextGatePassNumber } from "@/shared/utils/gatePassNumberGenerator";
+import { generateGatePassNumber, getNextGatePassNumber } from "@/features/gate-pass/utils/gatePassNumberGenerator";
 import { fetchProjects, transformProjectsForDropdown, Project } from "@/features/products/services/projectsService";
 import { createInternalGatePass, transformInternalFormDataToApiRequest } from "@/features/gate-pass/services/gatePassService";
 import { ProductsService, Product } from "@/features/products/services/products";

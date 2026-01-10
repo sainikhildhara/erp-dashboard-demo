@@ -1,5 +1,5 @@
 @echo off
-echo 🚀 Constelli Signals Suite - Deployment Script
+echo 🚀 ERP Demo - Deployment Script
 echo ==============================================
 
 REM Build the application

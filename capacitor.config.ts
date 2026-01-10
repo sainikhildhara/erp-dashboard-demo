@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.constelli.signals',
-  appName: 'Constelli Signals',
+  appName: 'ERP Demo',
   webDir: 'dist',
   server: {
     androidScheme: 'https'

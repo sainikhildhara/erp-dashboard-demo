@@ -16,6 +16,12 @@
           "PartNumber": "RES-10K-001",
           "Quantity": 50,
           "SerialNumbers": []
+        },
+        {
+          "ProductName": "Capacitor 100uF",
+          "PartNumber": "CAP-100UF-001",
+          "Quantity": 25,
+          "SerialNumbers": []
         }
       ]
     },
@@ -32,6 +38,46 @@
           "ProductName": "HDMI Cable",
           "PartNumber": "CBL-HDMI-001",
           "Quantity": 5,
+          "SerialNumbers": []
+        }
+      ]
+    },
+    {
+      "GatePassNo": "GP-2024-003",
+      "GatePassDate": "2024-01-10T10:00:00",
+      "Type": "Internal",
+      "FromLocation": "Production Floor",
+      "ToLocation": "Main Warehouse",
+      "CreatedBy": "manager1",
+      "Status": "Active",
+      "Items": [
+        {
+          "ProductName": "Resistor 10K Ohm",
+          "PartNumber": "RES-10K-001",
+          "Quantity": 30,
+          "SerialNumbers": []
+        }
+      ]
+    },
+    {
+      "GatePassNo": "GP-2024-004",
+      "GatePassDate": "2024-01-11T14:00:00",
+      "Type": "External",
+      "FromLocation": "Main Warehouse",
+      "ToLocation": "Client Site",
+      "CreatedBy": "admin",
+      "Status": "Active",
+      "Items": [
+        {
+          "ProductName": "HDMI Cable",
+          "PartNumber": "CBL-HDMI-001",
+          "Quantity": 10,
+          "SerialNumbers": []
+        },
+        {
+          "ProductName": "USB Cable",
+          "PartNumber": "CBL-USB-001",
+          "Quantity": 15,
           "SerialNumbers": []
         }
       ]

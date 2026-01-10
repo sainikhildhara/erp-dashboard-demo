@@ -27,6 +27,32 @@
         "Transfered": 3,
         "Rejected": 1
       }
+    },
+    {
+      "IndentNo": "IND-2024-003",
+      "STNNo": 3,
+      "FromProjectID": 2,
+      "ToProjectID": 1,
+      "TransferDate": "2024-01-10T09:00:00",
+      "carriedby": "Mike Supervisor",
+      "Products": {
+        "InTransit": 8,
+        "Transfered": 15,
+        "Rejected": 0
+      }
+    },
+    {
+      "IndentNo": "IND-2024-004",
+      "STNNo": 4,
+      "FromProjectID": 1,
+      "ToProjectID": 2,
+      "TransferDate": "2024-01-11T14:00:00",
+      "carriedby": "Sarah Admin",
+      "Products": {
+        "InTransit": 3,
+        "Transfered": 7,
+        "Rejected": 1
+      }
     }
   ]
 }

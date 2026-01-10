@@ -52,20 +52,9 @@ export default function AppBar({ title, subtitle, showLogo = true, children, bac
             
             {/* Center - Logo */}
             <div className="flex-1 flex justify-center items-center overflow-visible">
-              <img 
-                src="/erp-appbar.svg" 
-                alt="ERP Logo" 
-                className="home-logo-mobile sm:h-12 md:h-14"
-                style={{ 
-                  display: 'block', 
-                  visibility: 'visible',
-                  opacity: 1,
-                  width: 'auto',
-                  marginTop: '0px',
-                  marginBottom: '0px',
-                  objectFit: 'contain'
-                }}
-              />
+              <span className="text-primary-foreground text-xl sm:text-2xl md:text-3xl font-bold">
+                ERP
+              </span>
             </div>
             
             {/* Right side - Settings Button */}

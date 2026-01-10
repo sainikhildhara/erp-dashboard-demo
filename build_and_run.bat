@@ -1,5 +1,5 @@
 @echo off
-echo 🚀 Building and Running Constelli Signals Suite Backend API
+echo 🚀 Building and Running ERP Demo Backend API
 echo ==========================================================
 
 REM Check if .NET is installed

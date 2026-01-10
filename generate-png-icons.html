@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Constelli Logo PNG Generator</title>
+    <title>ERP Demo Logo PNG Generator</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 40px; }
         .icon-container { margin: 20px 0; }
@@ -18,8 +18,8 @@
     </style>
 </head>
 <body>
-    <h1>Constelli Logo PNG Generator</h1>
-    <p>This page generates PNG versions of the Constelli logo in different sizes.</p>
+    <h1>ERP Demo Logo PNG Generator</h1>
+    <p>This page generates PNG versions of the ERP Demo logo in different sizes.</p>
     
     <div class="icon-container">
         <h3>16x16 (favicon size)</h3>
@@ -58,7 +58,7 @@
     </div>
 
     <script>
-        function drawConstelliLogo(canvas, size) {
+        function drawERPDemoLogo(canvas, size) {
             const ctx = canvas.getContext('2d');
             const scale = size / 32; // Base size is 32x32
             
@@ -131,12 +131,12 @@
         
         // Draw logos on all canvases
         document.addEventListener('DOMContentLoaded', function() {
-            drawConstelliLogo(document.getElementById('canvas16'), 16);
-            drawConstelliLogo(document.getElementById('canvas32'), 32);
-            drawConstelliLogo(document.getElementById('canvas64'), 64);
-            drawConstelliLogo(document.getElementById('canvas128'), 128);
-            drawConstelliLogo(document.getElementById('canvas256'), 256);
-            drawConstelliLogo(document.getElementById('canvas512'), 512);
+            drawERPDemoLogo(document.getElementById('canvas16'), 16);
+            drawERPDemoLogo(document.getElementById('canvas32'), 32);
+            drawERPDemoLogo(document.getElementById('canvas64'), 64);
+            drawERPDemoLogo(document.getElementById('canvas128'), 128);
+            drawERPDemoLogo(document.getElementById('canvas256'), 256);
+            drawERPDemoLogo(document.getElementById('canvas512'), 512);
         });
     </script>
 </body>

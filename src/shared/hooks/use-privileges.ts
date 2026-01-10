@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { privilegeManager, UserPrivilege, Privilege } from '@/services/privilegeManager';
+import { privilegeManager, UserPrivilege, Privilege } from '@/features/rbac/services/privilegeManager';
 
 /**
  * Hook for checking individual privileges
@@ -15,7 +15,28 @@ export const usePrivilege = () => {
   const [isReady, setIsReady] = useState(privilegeManager.isReady());
 
   useEffect(() => {
+    // Check immediately
     setIsReady(privilegeManager.isReady());
+    
+    // Poll for privilege manager initialization (in case it's still loading)
+    const interval = setInterval(() => {
+      const ready = privilegeManager.isReady();
+      setIsReady(ready);
+      // Clear interval once ready
+      if (ready) {
+        clearInterval(interval);
+      }
+    }, 100);
+    
+    // Cleanup interval after 5 seconds max
+    const timeout = setTimeout(() => {
+      clearInterval(interval);
+    }, 5000);
+    
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
   }, []);
 
   const hasPrivilege = useCallback((privilegeName: string): boolean => {

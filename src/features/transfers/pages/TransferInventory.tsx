@@ -9,7 +9,7 @@ import { ArrowLeft, Plus, Trash2, Eye, Loader2, FileText } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 import AppBar from "@/shared/components/AppBar";
-import { getApiUrl, API_CONFIG } from "@/shared/config/api";
+import { getApiUrl, API_CONFIG, apiFetch } from "@/shared/config/api";
 import { PrivilegeWrapper } from "@/shared/components/ui/privilege-components";
 
 // Interface for Project data
@@ -215,7 +215,7 @@ const TransferInventory = () => {
       const url = getApiUrl(API_CONFIG.ENDPOINTS.GET_PROJECTS);
       console.log("Fetching projects from URL:", url);
       
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: "GET",
         headers: {
           ...getAuthHeaders(),
@@ -255,7 +255,7 @@ const TransferInventory = () => {
     try {
       const url = getApiUrl(`/api/Projects/${projectId}`);
       console.log(`Fetching project ${projectId} from:`, url);
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: "GET",
         headers: {
           ...getAuthHeaders(),
@@ -333,7 +333,7 @@ const TransferInventory = () => {
     try {
       console.log("Attempting to fetch all projects again to find missing ones");
       const url = getApiUrl(API_CONFIG.ENDPOINTS.GET_PROJECTS);
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: "GET",
         headers: {
           ...getAuthHeaders(),
@@ -413,7 +413,7 @@ const TransferInventory = () => {
       const url = getApiUrl(`/api/GetTransfers?StartDate=${filters.fromDate}&EndDate=${filters.toDate}&FromProjectID=${fromProjectId}&ToProjectID=${toProjectId}`);
       console.log("Fetching transfers from URL:", url);
       
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: "GET",
         headers: {
           ...getAuthHeaders(),
@@ -467,7 +467,7 @@ const TransferInventory = () => {
         const url = getApiUrl('/api/deleteTransitTableLog');
         console.log(`Deleting transfer STN-${stnNo} from URL:`, url);
         
-        const response = await fetch(url, {
+        const response = await apiFetch(url, {
           method: "DELETE",
           headers: {
             ...getAuthHeaders(),

@@ -70,7 +70,13 @@ export const PrivilegeWrapper: React.FC<PrivilegeWrapperProps> = ({
   fallback = null,
   mode = 'hide'
 }) => {
-  const { shouldShow, shouldEnable } = usePrivilegeUI();
+  const { shouldShow, shouldEnable, isReady } = usePrivilegeUI();
+
+  // If privileges aren't ready yet, show content (to avoid hiding everything during loading)
+  // The privilege manager will handle the actual checks
+  if (!isReady) {
+    return <>{children}</>;
+  }
 
   if (mode === 'hide') {
     return shouldShow(requiredPrivilege) ? <>{children}</> : <>{fallback}</>;

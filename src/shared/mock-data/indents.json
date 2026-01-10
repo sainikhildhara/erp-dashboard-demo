@@ -14,7 +14,25 @@
       "IsInternal": true,
       "IsExternal": false,
       "Company": "Enterprise Inventory ERP (Demo)",
-      "Address": "123 Main Street"
+      "Address": "123 Main Street",
+      "IndentItems": [
+        {
+          "ProductCode": "1",
+          "PartNumber": "RES-10K-001",
+          "Status": "Pending",
+          "IndentQty": 50,
+          "Title": "Resistor 10K Ohm",
+          "HasSerialNumber": 0
+        },
+        {
+          "ProductCode": "2",
+          "PartNumber": "CAP-100UF-001",
+          "Status": "Pending",
+          "IndentQty": 25,
+          "Title": "Capacitor 100uF",
+          "HasSerialNumber": 0
+        }
+      ]
     },
     {
       "IndentNo": "IND-2024-002",
@@ -28,7 +46,17 @@
       "IsInternal": false,
       "IsExternal": true,
       "Company": "Enterprise Inventory ERP (Demo)",
-      "Address": "123 Main Street"
+      "Address": "123 Main Street",
+      "IndentItems": [
+        {
+          "ProductCode": "3",
+          "PartNumber": "CBL-HDMI-001",
+          "Status": "Approved",
+          "IndentQty": 5,
+          "Title": "HDMI Cable",
+          "HasSerialNumber": 1
+        }
+      ]
     },
     {
       "IndentNo": "IND-2024-003",
@@ -42,7 +70,17 @@
       "IsInternal": true,
       "IsExternal": false,
       "Company": "Enterprise Inventory ERP (Demo)",
-      "Address": "456 Warehouse Road"
+      "Address": "456 Warehouse Road",
+      "IndentItems": [
+        {
+          "ProductCode": "1",
+          "PartNumber": "RES-10K-001",
+          "Status": "In Transit",
+          "IndentQty": 30,
+          "Title": "Resistor 10K Ohm",
+          "HasSerialNumber": 0
+        }
+      ]
     }
   ],
   "TotalRecords": 3
