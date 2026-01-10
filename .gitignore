@@ -22,3 +22,32 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# environment files
+.env
+.env.*
+
+# OS files
+.DS_Store
+
+# Capacitor / Mobile builds
+android/
+ios/
+
+# deployment & archives
+*.zip
+deployment-package/
+Website_Deployment_Package/
+
+# temp files
+temp_file/
+temp_new.tsx
+
+# logs
+npm-debug.log*
