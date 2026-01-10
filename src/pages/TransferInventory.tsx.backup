@@ -1,0 +1,761 @@
+import React, { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ArrowLeft, Plus, Trash2, Eye, Loader2 } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useIsMobile } from "@/hooks/use-mobile";
+import AppBar from "@/components/AppBar";
+import { getApiUrl, API_CONFIG } from "@/config/api";
+
+// Interface for Project data
+interface Project {
+  ProjectId: number;
+  ProjectName: string;
+  ProjectCode: string;
+  ProjectType: string;
+  ProjectBudget: number;
+  Address: string;
+  ContactPerson: string;
+  Phone: string;
+  Company: string;
+  CreatedDate: string;
+  IsActive: boolean;
+}
+
+interface ProjectsResponse {
+  Header: any[];
+  EditableColumns: any[];
+  ValueChangeColumns: any[];
+  TwoFields: any[];
+  status: number;
+  message: string;
+  data: Project[];
+  TotalRecords: number;
+}
+
+// Interface for Transfer data
+interface SerialNumber {
+  SerialNumber: string;
+}
+
+interface TransferProduct {
+  Id: number;
+  ProductId: number;
+  ProductName: string;
+  PartNumber: string;
+  InTransit: number;
+  Transfered: number;
+  Rejected: number;
+  Status: number;
+  LastUpdatedDate: string;
+  UnitPrice: number;
+  GstPer: number;
+  Total: number;
+  RejectDump: number;
+  InvRef: string;
+  IndentQty: number;
+  IsAsset: boolean;
+  IsConsumable: boolean;
+  IsInternal: boolean;
+  IsExternal: boolean;
+  Company: string;
+  CompanyAddress: string;
+  SerialNumbers: SerialNumber[];
+}
+
+interface Transfer {
+  IndentNo: string;
+  STNNo: number;
+  FromProjectID: number;
+  ToProjectID: number;
+  TransferDate: string;
+  Products: TransferProduct[];
+}
+
+const TransferInventory = () => {
+  const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const [filters, setFilters] = useState({
+    fromDate: new Date().toISOString().split('T')[0],
+    toDate: new Date().toISOString().split('T')[0],
+    source: "",
+    destination: "",
+    transfer: false,
+    inTransit: false,
+    rejected: false
+  });
+
+  const [selectedTransfers, setSelectedTransfers] = useState<number[]>([]);
+  const [selectedTransferDetails, setSelectedTransferDetails] = useState<Transfer | null>(null);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [transfers, setTransfers] = useState<Transfer[]>([]);
+  const [transfersLoading, setTransfersLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState<string>("");
+
+  // Get auth headers helper function
+  const getAuthHeaders = (): Record<string, string> => {
+    const token = localStorage.getItem('constelli_access_token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  // Fetch projects from API
+  const fetchProjects = async () => {
+    setProjectsLoading(true);
+    try {
+      const url = getApiUrl(API_CONFIG.ENDPOINTS.GET_PROJECTS);
+      console.log("Fetching projects from URL:", url);
+      
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          ...getAuthHeaders(),
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        mode: "cors",
+        credentials: "omit",
+      });
+      
+      console.log("Projects response status:", response.status);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data: ProjectsResponse = await response.json();
+      console.log("Projects API Response:", data);
+      
+      if (data.status === 0 && data.data) {
+        setProjects(Array.isArray(data.data) ? data.data : []);
+        console.log("Updated projects:", Array.isArray(data.data) ? data.data : []);
+      } else {
+        console.warn("Unexpected projects API response structure:", data);
+        setProjects([]);
+      }
+    } catch (error) {
+      console.error("Error fetching projects:", error);
+      setProjects([]);
+    } finally {
+      setProjectsLoading(false);
+    }
+  };
+
+  // Fetch transfers from API
+  const fetchTransfers = async () => {
+    setTransfersLoading(true);
+    try {
+      // Get project IDs from selected source and destination
+      const fromProjectId = filters.source ? 
+        projects.find(p => p.ProjectName === filters.source)?.ProjectId || 0 : 0;
+      const toProjectId = filters.destination ? 
+        projects.find(p => p.ProjectName === filters.destination)?.ProjectId || 0 : 0;
+
+      const url = getApiUrl(`/api/GetTransfers?StartDate=${filters.fromDate}&EndDate=${filters.toDate}&FromProjectID=${fromProjectId}&ToProjectID=${toProjectId}`);
+      console.log("Fetching transfers from URL:", url);
+      
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          ...getAuthHeaders(),
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        mode: "cors",
+        credentials: "omit",
+      });
+      
+      console.log("Transfers response status:", response.status);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data: Transfer[] = await response.json();
+      console.log("Transfers API Response:", data);
+      
+      if (Array.isArray(data)) {
+        setTransfers(data);
+        console.log("Updated transfers:", data);
+      } else {
+        console.warn("Unexpected transfers API response structure:", data);
+        setTransfers([]);
+      }
+    } catch (error) {
+      console.error("Error fetching transfers:", error);
+      setTransfers([]);
+    } finally {
+      setTransfersLoading(false);
+    }
+  };
+
+  // Delete selected transfers
+  const deleteTransfers = async () => {
+    if (selectedTransfers.length === 0) {
+      setDeleteMessage("No transfers selected for deletion.");
+      return;
+    }
+
+    setIsDeleting(true);
+    setDeleteMessage("");
+
+    try {
+      // Delete each selected transfer
+      const deletePromises = selectedTransfers.map(async (stnNo) => {
+        const url = getApiUrl('/api/deleteTransitTableLog');
+        console.log(`Deleting transfer STN-${stnNo} from URL:`, url);
+        
+        const response = await fetch(url, {
+          method: "DELETE",
+          headers: {
+            ...getAuthHeaders(),
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+          },
+          body: JSON.stringify({
+            STNNo: stnNo
+          }),
+          mode: "cors",
+          credentials: "omit",
+        });
+
+        console.log(`Delete response for STN-${stnNo} status:`, response.status);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log(`Delete API Response for STN-${stnNo}:`, data);
+        
+        return { stnNo, success: data.status === 0, message: data.message };
+      });
+
+      const results = await Promise.all(deletePromises);
+      
+      // Check results
+      const successful = results.filter(r => r.success);
+      const failed = results.filter(r => !r.success);
+      
+      if (successful.length === selectedTransfers.length) {
+        setDeleteMessage(`Successfully deleted ${successful.length} transfer(s).`);
+        // Refresh the transfers list
+        await fetchTransfers();
+        // Clear selection
+        setSelectedTransfers([]);
+      } else if (successful.length > 0) {
+        setDeleteMessage(`Partially successful: ${successful.length} deleted, ${failed.length} failed.`);
+        // Refresh the transfers list
+        await fetchTransfers();
+        // Clear selection
+        setSelectedTransfers([]);
+      } else {
+        setDeleteMessage(`Failed to delete transfers. ${failed.map(f => f.message).join(', ')}`);
+      }
+      
+    } catch (error) {
+      console.error("Error deleting transfers:", error);
+      setDeleteMessage(`Error deleting transfers: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // Get project name by ID
+  const getProjectName = (projectId: number): string => {
+    const project = projects.find(p => p.ProjectId === projectId);
+    return project ? project.ProjectName : `Project ${projectId}`;
+  };
+
+  // Get status text based on product status (updated logic)
+  const getStatusText = (product: TransferProduct): string => {
+    if (product.InTransit > 0) return "In Transit";
+    if (product.Transfered > 0) return "Transferred";
+    if (product.Rejected > 0) return "Rejected";
+    return "Unknown";
+  };
+
+  // Get status badge variant
+  const getStatusVariant = (product: TransferProduct): "default" | "secondary" | "destructive" => {
+    if (product.InTransit > 0) return "secondary";
+    if (product.Transfered > 0) return "default";
+    if (product.Rejected > 0) return "destructive";
+    return "secondary";
+  };
+
+  // Load projects on component mount
+  useEffect(() => {
+    fetchProjects();
+  }, []);
+
+  // Fetch transfers when filters change
+  useEffect(() => {
+    if (projects.length > 0) {
+      fetchTransfers();
+    }
+  }, [filters, projects]);
+
+  const handleTransferSelection = (transferId: number, checked: boolean) => {
+    if (checked) {
+      setSelectedTransfers(prev => [...prev, transferId]);
+    } else {
+      setSelectedTransfers(prev => prev.filter(id => id !== transferId));
+    }
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedTransfers(filteredTransfers.map(t => t.STNNo));
+    } else {
+      setSelectedTransfers([]);
+    }
+  };
+
+  const handleDelete = () => {
+    deleteTransfers();
+  };
+
+  const handleNewTransfer = () => {
+    navigate("/new-transfer");
+  };
+
+  const handleViewDetails = (transfer: Transfer) => {
+    setSelectedTransferDetails(transfer);
+    setIsDetailsDialogOpen(true);
+  };
+
+  // Filter transfers based on current filters and remove duplicates
+  const filteredTransfers = transfers
+    .filter((transfer, index, self) => 
+      // Remove duplicates based on STNNo - keep only the first occurrence
+      index === self.findIndex(t => t.STNNo === transfer.STNNo)
+    )
+    .filter(transfer => {
+      // Updated filter logic to include rejected status
+      const statusMatch = (!filters.transfer && !filters.inTransit && !filters.rejected) || 
+                         (filters.transfer && transfer.Products.some(p => p.Transfered > 0)) || 
+                         (filters.inTransit && transfer.Products.some(p => p.InTransit > 0)) ||
+                         (filters.rejected && transfer.Products.some(p => p.Rejected > 0));
+      
+      return statusMatch;
+    });
+
+  return (
+    <div className="min-h-screen bg-background">
+      <AppBar
+        title="Transfer Inventory"
+        subtitle="Manage inventory transfers between locations"
+        showLogo={false}
+        backButton={
+          <Link to="/">
+            <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back
+            </Button>
+          </Link>
+        }
+        actionButton={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleNewTransfer}
+            className="shadow-lg"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            New Transfer
+          </Button>
+        }
+      />
+
+      <main className="bg-canvas min-h-[calc(100vh-200px)]">
+        <div className="container mx-auto px-4 sm:px-6 py-8">
+          {/* Filters Section */}
+          <Card className="shadow-lg border-0 bg-white/50 backdrop-blur-sm mb-8">
+            <CardHeader>
+              <CardTitle>Filters</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* From Date */}
+                <div className="space-y-2">
+                  <Label htmlFor="fromDate">From Date</Label>
+                  <Input
+                    id="fromDate"
+                    type="date"
+                    value={filters.fromDate}
+                    onChange={(e) => setFilters(prev => ({ ...prev, fromDate: e.target.value }))}
+                    className="h-12 shadow-sm"
+                  />
+                </div>
+
+                {/* To Date */}
+                <div className="space-y-2">
+                  <Label htmlFor="toDate">To Date</Label>
+                  <Input
+                    id="toDate"
+                    type="date"
+                    value={filters.toDate}
+                    onChange={(e) => setFilters(prev => ({ ...prev, toDate: e.target.value }))}
+                    className="h-12 shadow-sm"
+                  />
+                </div>
+
+                {/* Source */}
+                <div className="space-y-2">
+                  <Label htmlFor="source">Source</Label>
+                  <select
+                    id="source"
+                    value={filters.source}
+                    onChange={(e) => setFilters(prev => ({ ...prev, source: e.target.value }))}
+                    disabled={projectsLoading}
+                    className="w-full h-12 px-3 py-2 border border-input rounded-md bg-background text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                  >
+                    <option value="">All Sources</option>
+                    {projects.map((project) => (
+                      <option key={project.ProjectId} value={project.ProjectName}>
+                        {project.ProjectName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Destination */}
+                <div className="space-y-2">
+                  <Label htmlFor="destination">Destination</Label>
+                  <select
+                    id="destination"
+                    value={filters.destination}
+                    onChange={(e) => setFilters(prev => ({ ...prev, destination: e.target.value }))}
+                    disabled={projectsLoading}
+                    className="w-full h-12 px-3 py-2 border border-input rounded-md bg-background text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                  >
+                    <option value="">All Destinations</option>
+                    {projects.map((project) => (
+                      <option key={project.ProjectId} value={project.ProjectName}>
+                        {project.ProjectName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Status Checkboxes */}
+              <div className="flex flex-wrap gap-6">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="transfer"
+                    checked={filters.transfer}
+                    onCheckedChange={(checked) => setFilters(prev => ({ ...prev, transfer: checked as boolean }))}
+                  />
+                  <Label htmlFor="transfer" className="text-sm font-medium">Transferred</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="inTransit"
+                    checked={filters.inTransit}
+                    onCheckedChange={(checked) => setFilters(prev => ({ ...prev, inTransit: checked as boolean }))}
+                  />
+                  <Label htmlFor="inTransit" className="text-sm font-medium">In Transit</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="rejected"
+                    checked={filters.rejected}
+                    onCheckedChange={(checked) => setFilters(prev => ({ ...prev, rejected: checked as boolean }))}
+                  />
+                  <Label htmlFor="rejected" className="text-sm font-medium">Rejected</Label>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4 mb-8">
+            <Button
+              variant="destructive"
+              size="lg"
+              onClick={handleDelete}
+              disabled={selectedTransfers.length === 0 || isDeleting}
+              className="shadow-lg hover:shadow-xl transition-all duration-300"
+            >
+              {isDeleting ? (
+                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+              ) : (
+                <Trash2 className="w-5 h-5 mr-2" />
+              )}
+              {isDeleting ? 'Deleting...' : `Delete (${selectedTransfers.length})`}
+            </Button>
+          </div>
+
+          {/* Delete Message */}
+          {deleteMessage && (
+            <div className={`mb-4 p-4 rounded-lg ${
+              deleteMessage.includes('Successfully') || deleteMessage.includes('successful') 
+                ? 'bg-green-100 text-green-800 border border-green-200' 
+                : 'bg-red-100 text-red-800 border border-red-200'
+            }`}>
+              {deleteMessage}
+            </div>
+          )}
+
+          {/* Transfers Table */}
+          <Card className="shadow-lg border-0 bg-white/50 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle>Transfer History</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {transfersLoading ? (
+                <div className="text-center py-8">
+                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                  <p className="text-muted-foreground">Loading transfers...</p>
+                </div>
+              ) : isMobile ? (
+                // Mobile Cards Layout
+                <div className="space-y-4">
+                  {filteredTransfers.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-muted-foreground text-lg">No transfers found</p>
+                      <p className="text-muted-foreground text-sm">Try adjusting your filters</p>
+                    </div>
+                  ) : (
+                    filteredTransfers.map((transfer) => (
+                      <Card key={transfer.STNNo} className="shadow-md">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-4">
+                            <div className="flex items-center space-x-3">
+                              <Checkbox
+                                checked={selectedTransfers.includes(transfer.STNNo)}
+                                onCheckedChange={(checked) => handleTransferSelection(transfer.STNNo, checked as boolean)}
+                                disabled={isDeleting}
+                              />
+                              <div>
+                                <h3 className="font-bold text-lg">STN-{transfer.STNNo}</h3>
+                                <p className="text-sm text-muted-foreground">{new Date(transfer.TransferDate).toLocaleDateString()}</p>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                transfer.Products.some(p => p.Transfered > 0) 
+                                  ? 'bg-green-100 text-green-800' 
+                                  : transfer.Products.some(p => p.InTransit > 0)
+                                  ? 'bg-yellow-100 text-yellow-800'
+                                  : 'bg-red-100 text-red-800'
+                              }`}>
+                                {transfer.Products.some(p => p.Transfered > 0) ? 'Transferred' : 
+                                 transfer.Products.some(p => p.InTransit > 0) ? 'In Transit' : 'Rejected'}
+                              </span>
+                            </div>
+                          </div>
+                          
+                          <div className="grid grid-cols-2 gap-4 mb-4">
+                            <div>
+                              <Label className="text-xs text-muted-foreground">Source → Destination</Label>
+                              <p className="text-sm">{getProjectName(transfer.FromProjectID)} → {getProjectName(transfer.ToProjectID)}</p>
+                            </div>
+                            <div>
+                              <Label className="text-xs text-muted-foreground">Products</Label>
+                              <p className="text-sm">{transfer.Products.length} items</p>
+                            </div>
+                          </div>
+                          
+                          <div className="flex justify-end">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleViewDetails(transfer)}
+                              disabled={isDeleting}
+                            >
+                              <Eye className="w-4 h-4 mr-1" />
+                              View Details
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))
+                  )}
+                </div>
+              ) : (
+                // Desktop Table Layout
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-muted/50 sticky top-0">
+                      <tr className="border-b">
+                        <th className="text-left p-4 font-medium w-12">
+                          <Checkbox
+                            checked={selectedTransfers.length === filteredTransfers.length && filteredTransfers.length > 0}
+                            onCheckedChange={handleSelectAll}
+                            disabled={isDeleting}
+                          />
+                        </th>
+                        <th className="text-left p-4 font-medium">STN No</th>
+                        <th className="text-left p-4 font-medium">Transfer Date</th>
+                        <th className="text-left p-4 font-medium">Status</th>
+                        <th className="text-left p-4 font-medium">Source → Destination</th>
+                        <th className="text-left p-4 font-medium">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredTransfers.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="text-center py-8">
+                            <p className="text-muted-foreground text-lg">No transfers found</p>
+                            <p className="text-muted-foreground text-sm">Try adjusting your filters</p>
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredTransfers.map((transfer, index) => (
+                          <tr
+                            key={transfer.STNNo}
+                            className={`border-b transition-colors ${
+                              selectedTransfers.includes(transfer.STNNo) 
+                                ? 'bg-blue-50 hover:bg-blue-100' 
+                                : index % 2 === 0 
+                                  ? 'bg-white' 
+                                  : 'bg-muted/30'
+                            } hover:bg-muted/50`}
+                          >
+                            <td className="p-4">
+                              <Checkbox
+                                checked={selectedTransfers.includes(transfer.STNNo)}
+                                onCheckedChange={(checked) => handleTransferSelection(transfer.STNNo, checked as boolean)}
+                                disabled={isDeleting}
+                              />
+                            </td>
+                            <td className="p-4 font-medium">STN-{transfer.STNNo}</td>
+                            <td className="p-4">{new Date(transfer.TransferDate).toLocaleDateString()}</td>
+                            <td className="p-4">
+                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                transfer.Products.some(p => p.Transfered > 0) 
+                                  ? 'bg-green-100 text-green-800' 
+                                  : transfer.Products.some(p => p.InTransit > 0)
+                                  ? 'bg-yellow-100 text-yellow-800'
+                                  : 'bg-red-100 text-red-800'
+                              }`}>
+                                {transfer.Products.some(p => p.Transfered > 0) ? 'Transferred' : 
+                                 transfer.Products.some(p => p.InTransit > 0) ? 'In Transit' : 'Rejected'}
+                              </span>
+                            </td>
+                            <td className="p-4 text-sm">
+                              {getProjectName(transfer.FromProjectID)} → {getProjectName(transfer.ToProjectID)}
+                            </td>
+                            <td className="p-4">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleViewDetails(transfer)}
+                                disabled={isDeleting}
+                              >
+                                <Eye className="w-4 h-4 mr-1" />
+                                View
+                              </Button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+
+      {/* Transfer Details Dialog */}
+      <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+        <DialogContent className="max-w-6xl max-h-[80vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Eye className="w-5 h-5 mr-2 text-primary" />
+              Transfer Details - STN-{selectedTransferDetails?.STNNo}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 overflow-y-auto">
+            {selectedTransferDetails && (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-secondary/20 rounded-lg">
+                  <div>
+                    <Label className="text-sm font-medium text-muted-foreground">STN No</Label>
+                    <p className="font-semibold">STN-{selectedTransferDetails.STNNo}</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium text-muted-foreground">Transfer Date</Label>
+                    <p className="font-semibold">{new Date(selectedTransferDetails.TransferDate).toLocaleDateString()}</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium text-muted-foreground">Source</Label>
+                    <p className="font-semibold">{getProjectName(selectedTransferDetails.FromProjectID)}</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium text-muted-foreground">Destination</Label>
+                    <p className="font-semibold">{getProjectName(selectedTransferDetails.ToProjectID)}</p>
+                  </div>
+                </div>
+                
+                <div>
+                  <Label className="text-sm font-medium text-muted-foreground mb-2 block">Products</Label>
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-muted/50">
+                        <tr className="border-b">
+                          <th className="text-left p-3 font-medium">Product Name</th>
+                          <th className="text-left p-3 font-medium">Part Number</th>
+                          <th className="text-left p-3 font-medium">Unit Price</th>
+                          <th className="text-left p-3 font-medium">Total</th>
+                          <th className="text-left p-3 font-medium">Transferred Qty</th>
+                          <th className="text-left p-3 font-medium">Transferred Count</th>
+                          <th className="text-left p-3 font-medium">Serial Numbers</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selectedTransferDetails.Products.map((product: TransferProduct, index: number) => (
+                          <tr key={index} className="border-b">
+                            <td className="p-3 font-medium">{product.ProductName}</td>
+                            <td className="p-3">{product.PartNumber}</td>
+                            <td className="p-3">₹{product.UnitPrice.toLocaleString()}</td>
+                            <td className="p-3 font-semibold">₹{product.Total.toLocaleString()}</td>
+                            <td className="p-3">
+                              {product.SerialNumbers.length === 0 || (product.SerialNumbers.length === 1 && !product.SerialNumbers[0].SerialNumber) ? 
+                                product.IndentQty : '-'
+                              }
+                            </td>
+                            <td className="p-3">
+                              {product.SerialNumbers.length > 0 && product.SerialNumbers[0].SerialNumber ? 
+                                product.IndentQty : '-'
+                              }
+                            </td>
+                            <td className="p-3">
+                              {product.SerialNumbers.length > 0 && product.SerialNumbers[0].SerialNumber ? (
+                                <div className="space-y-1">
+                                  {product.SerialNumbers.map((serial, idx) => (
+                                    <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-1 mb-1">
+                                      {serial.SerialNumber}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="text-muted-foreground">-</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default TransferInventory;

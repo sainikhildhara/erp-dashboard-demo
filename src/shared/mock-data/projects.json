@@ -1,0 +1,46 @@
+{
+  "status": 0,
+  "message": "Success",
+  "data": [
+    {
+      "ProjectId": 1,
+      "ProjectName": "Main Warehouse",
+      "ProjectCode": "MW-001",
+      "ProjectType": "Warehouse",
+      "ProjectBudget": 0,
+      "Address": "123 Main Street",
+      "ContactPerson": "John Manager",
+      "Phone": "+91-9876543210",
+      "Company": "Enterprise Inventory ERP (Demo)",
+      "CreatedDate": "2024-01-01T00:00:00",
+      "IsActive": true
+    },
+    {
+      "ProjectId": 2,
+      "ProjectName": "Production Floor",
+      "ProjectCode": "PF-001",
+      "ProjectType": "Production",
+      "ProjectBudget": 0,
+      "Address": "456 Production Road",
+      "ContactPerson": "Jane User",
+      "Phone": "+91-9876543211",
+      "Company": "Enterprise Inventory ERP (Demo)",
+      "CreatedDate": "2024-01-01T00:00:00",
+      "IsActive": true
+    },
+    {
+      "ProjectId": 3,
+      "ProjectName": "Secondary Warehouse",
+      "ProjectCode": "SW-001",
+      "ProjectType": "Warehouse",
+      "ProjectBudget": 0,
+      "Address": "789 Storage Avenue",
+      "ContactPerson": "Bob Admin",
+      "Phone": "+91-9876543212",
+      "Company": "Enterprise Inventory ERP (Demo)",
+      "CreatedDate": "2024-01-01T00:00:00",
+      "IsActive": true
+    }
+  ]
+}
+

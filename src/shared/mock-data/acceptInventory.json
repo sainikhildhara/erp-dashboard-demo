@@ -1,0 +1,45 @@
+{
+  "status": 0,
+  "message": "Success",
+  "data": [
+    {
+      "TransferId": 1,
+      "IndentNo": "IND-2024-001",
+      "STNNo": 1,
+      "FromLocation": "Main Warehouse",
+      "ToLocation": "Production Floor",
+      "TransferDate": "2024-01-08T11:00:00",
+      "Status": "Pending",
+      "Items": [
+        {
+          "ProductId": 1,
+          "ProductName": "Resistor 10K Ohm",
+          "PartNumber": "RES-10K-001",
+          "RequestedQty": 50,
+          "ReceivedQty": 0,
+          "AvailableQty": 150
+        }
+      ]
+    },
+    {
+      "TransferId": 2,
+      "IndentNo": "IND-2024-002",
+      "STNNo": 2,
+      "FromLocation": "Main Warehouse",
+      "ToLocation": "Secondary Warehouse",
+      "TransferDate": "2024-01-09T15:00:00",
+      "Status": "Pending",
+      "Items": [
+        {
+          "ProductId": 2,
+          "ProductName": "Capacitor 100uF",
+          "PartNumber": "CAP-100UF-001",
+          "RequestedQty": 25,
+          "ReceivedQty": 0,
+          "AvailableQty": 75
+        }
+      ]
+    }
+  ]
+}
+

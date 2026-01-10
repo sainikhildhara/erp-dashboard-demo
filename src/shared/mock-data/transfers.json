@@ -1,0 +1,33 @@
+{
+  "status": 0,
+  "message": "Success",
+  "data": [
+    {
+      "IndentNo": "IND-2024-001",
+      "STNNo": 1,
+      "FromProjectID": 1,
+      "ToProjectID": 2,
+      "TransferDate": "2024-01-08T11:00:00",
+      "carriedby": "John Manager",
+      "Products": {
+        "InTransit": 5,
+        "Transfered": 10,
+        "Rejected": 0
+      }
+    },
+    {
+      "IndentNo": "IND-2024-002",
+      "STNNo": 2,
+      "FromProjectID": 1,
+      "ToProjectID": 3,
+      "TransferDate": "2024-01-09T15:00:00",
+      "carriedby": "Jane User",
+      "Products": {
+        "InTransit": 2,
+        "Transfered": 3,
+        "Rejected": 1
+      }
+    }
+  ]
+}
+

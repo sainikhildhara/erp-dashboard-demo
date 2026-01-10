@@ -1,0 +1,41 @@
+{
+  "status": 0,
+  "message": "Success",
+  "data": [
+    {
+      "GatePassNo": "GP-2024-001",
+      "GatePassDate": "2024-01-08T12:00:00",
+      "Type": "Internal",
+      "FromLocation": "Main Warehouse",
+      "ToLocation": "Production Floor",
+      "CreatedBy": "manager1",
+      "Status": "Active",
+      "Items": [
+        {
+          "ProductName": "Resistor 10K Ohm",
+          "PartNumber": "RES-10K-001",
+          "Quantity": 50,
+          "SerialNumbers": []
+        }
+      ]
+    },
+    {
+      "GatePassNo": "GP-2024-002",
+      "GatePassDate": "2024-01-09T16:00:00",
+      "Type": "External",
+      "FromLocation": "Main Warehouse",
+      "ToLocation": "External Facility",
+      "CreatedBy": "user1",
+      "Status": "Active",
+      "Items": [
+        {
+          "ProductName": "HDMI Cable",
+          "PartNumber": "CBL-HDMI-001",
+          "Quantity": 5,
+          "SerialNumbers": []
+        }
+      ]
+    }
+  ]
+}
+

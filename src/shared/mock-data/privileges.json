@@ -1,0 +1,72 @@
+{
+  "status": 0,
+  "message": "Success",
+  "data": [
+    {
+      "PrivilegeId": 1,
+      "PrivilegeName": "View Products",
+      "Description": "View product catalog"
+    },
+    {
+      "PrivilegeId": 2,
+      "PrivilegeName": "Add Products",
+      "Description": "Create new products"
+    },
+    {
+      "PrivilegeId": 3,
+      "PrivilegeName": "Edit Products",
+      "Description": "Modify existing products"
+    },
+    {
+      "PrivilegeId": 4,
+      "PrivilegeName": "Delete Products",
+      "Description": "Remove products"
+    },
+    {
+      "PrivilegeId": 5,
+      "PrivilegeName": "Raise Indent",
+      "Description": "Create material indents"
+    },
+    {
+      "PrivilegeId": 6,
+      "PrivilegeName": "View Indent",
+      "Description": "View indent list"
+    },
+    {
+      "PrivilegeId": 7,
+      "PrivilegeName": "Transfer Inventory",
+      "Description": "Transfer inventory between locations"
+    },
+    {
+      "PrivilegeId": 8,
+      "PrivilegeName": "Accept Inventory",
+      "Description": "Accept incoming inventory transfers"
+    },
+    {
+      "PrivilegeId": 9,
+      "PrivilegeName": "View GatePass",
+      "Description": "View gate pass documents"
+    },
+    {
+      "PrivilegeId": 10,
+      "PrivilegeName": "View Reports",
+      "Description": "Access reporting module"
+    },
+    {
+      "PrivilegeId": 11,
+      "PrivilegeName": "View Users",
+      "Description": "View user list"
+    },
+    {
+      "PrivilegeId": 12,
+      "PrivilegeName": "User Management",
+      "Description": "Manage users and roles"
+    },
+    {
+      "PrivilegeId": 13,
+      "PrivilegeName": "View Settings",
+      "Description": "Access settings page"
+    }
+  ]
+}
+

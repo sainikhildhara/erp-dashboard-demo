@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Constelli Signals</string>
+    <string name="title_activity_main">Constelli Signals</string>
+    <string name="package_name">com.constelli.signals</string>
+    <string name="custom_url_scheme">com.constelli.signals</string>
+</resources>

@@ -1,0 +1,60 @@
+{
+  "Header": [],
+  "EditableColumns": [],
+  "ValueChangeColumns": [],
+  "TwoFields": [],
+  "status": 0,
+  "message": "Success",
+  "data": [
+    {
+      "Id": 1,
+      "UserId": "admin",
+      "UserName": "Administrator",
+      "Password": "",
+      "LastLogin": "2024-01-10T10:30:00",
+      "Roleid": 1,
+      "Active": true,
+      "Location": "Main Office",
+      "CompanyID": 1,
+      "UID": null,
+      "usertype": 1,
+      "SupplierID": 0,
+      "isCustomer": false,
+      "pphone": "+91-9876543210"
+    },
+    {
+      "Id": 2,
+      "UserId": "manager1",
+      "UserName": "John Manager",
+      "Password": "",
+      "LastLogin": "2024-01-10T09:15:00",
+      "Roleid": 2,
+      "Active": true,
+      "Location": "Warehouse",
+      "CompanyID": 1,
+      "UID": null,
+      "usertype": 2,
+      "SupplierID": 0,
+      "isCustomer": false,
+      "pphone": "+91-9876543211"
+    },
+    {
+      "Id": 3,
+      "UserId": "user1",
+      "UserName": "Jane User",
+      "Password": "",
+      "LastLogin": "2024-01-09T16:45:00",
+      "Roleid": 3,
+      "Active": true,
+      "Location": "Main Office",
+      "CompanyID": 1,
+      "UID": null,
+      "usertype": 3,
+      "SupplierID": 0,
+      "isCustomer": false,
+      "pphone": "+91-9876543212"
+    }
+  ],
+  "TotalRecords": 3
+}
+

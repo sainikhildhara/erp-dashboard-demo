@@ -1,0 +1,811 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { 
+  ArrowLeft, 
+  Plus, 
+  Trash2, 
+  FileText, 
+  Calendar,
+  MapPin,
+  Eye,
+  Hash,
+  Package,
+  Wrench,
+  Loader2
+} from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { API_CONFIG, getApiUrl } from "@/config/api";
+
+interface IndentItem {
+  ProductCode: string;
+  PartNumber: string;
+  Status: string;
+  IndentQty: number;
+  Title: string;
+}
+
+interface Indent {
+  IndentNo: string;
+  LocationID: number;
+  CreatedOn: string;
+  CreatedBy: string;
+  IsAsset: boolean;
+  IsConsumable: boolean;
+  IsInternal: boolean;
+  IsExternal: boolean;
+  Company: string;
+  Address: string;
+  Status: string;
+  IndentNumber: string;
+  IndentItems: IndentItem[];
+}
+
+const RaiseIndent = () => {
+  const isMobile = useIsMobile();
+  const [selectedIndents, setSelectedIndents] = useState<string[]>([]);
+  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedIndentForDialog, setSelectedIndentForDialog] = useState<Indent | null>(null);
+  const [showIndentTypeDialog, setShowIndentTypeDialog] = useState(false);
+  const [showGatePassTypeDialog, setShowGatePassTypeDialog] = useState(false);
+  const [indents, setIndents] = useState<Indent[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+
+  // Get auth headers helper function
+  const getAuthHeaders = (): Record<string, string> => {
+    const token = localStorage.getItem('constelli_access_token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  // Fetch indents from API
+  const fetchIndents = async (startDate: string, endDate: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const url = `${getApiUrl(API_CONFIG.ENDPOINTS.GET_INDENT_LIST)}?StartDate=${startDate}&EndDate=${endDate}&ProjectId=0`;
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          ...API_CONFIG.REQUEST_CONFIG.headers,
+          ...getAuthHeaders(),
+        },
+        mode: API_CONFIG.REQUEST_CONFIG.mode,
+        credentials: API_CONFIG.REQUEST_CONFIG.credentials,
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Authentication required. Please log in again.');
+        } else if (response.status === 403) {
+          throw new Error('Access denied. You do not have permission to view indents.');
+        } else {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+      }
+
+      const data: Indent[] = await response.json();
+      setIndents(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch indents');
+      console.error('Error fetching indents:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load indents on component mount and when dates change
+  useEffect(() => {
+    fetchIndents(startDate, endDate);
+  }, [startDate, endDate]);
+
+  // Sample locations
+  const locations = [
+    "Bangalore", "Mumbai", "Delhi", "Chennai", "Hyderabad", 
+    "Kolkata", "Pune", "Ahmedabad", "Jaipur", "Surat"
+  ];
+    {
+      id: 2,
+      indentNo: "IND-2025-002",
+      type: "External",
+      createdOn: new Date().toISOString().split('T')[0],
+      indentQty: "800",
+      location: "Mumbai",
+      createdBy: "Jane Smith",
+      products: [
+        { productName: "LED 5mm Red", indentQty: "500", category: "Active" },
+        { productName: "IC 555 Timer", indentQty: "300", category: "Active" }
+      ]
+    },
+    {
+      id: 3,
+      indentNo: "IND-2025-003",
+      type: "Internal",
+      createdOn: new Date().toISOString().split('T')[0],
+      indentQty: "1200",
+      location: "Delhi",
+      createdBy: "Mike Johnson",
+      products: [
+        { productName: "Transistor BC547", indentQty: "800", category: "Active" },
+        { productName: "Diode 1N4007", indentQty: "400", category: "Active" }
+      ]
+    },
+    {
+      id: 4,
+      indentNo: "IND-2025-004",
+      type: "External",
+      createdOn: new Date().toISOString().split('T')[0],
+      indentQty: "950",
+      location: "Chennai",
+      createdBy: "Sarah Wilson",
+      products: [
+        { productName: "Microcontroller ATmega328P", indentQty: "200", category: "Active" },
+        { productName: "Crystal Oscillator 16MHz", indentQty: "300", category: "Passive" },
+        { productName: "Push Button Switch", indentQty: "450", category: "Mechanical" }
+      ]
+    },
+    {
+      id: 5,
+      indentNo: "IND-2025-005",
+      type: "Internal",
+      createdOn: new Date().toISOString().split('T')[0],
+      indentQty: "2100",
+      location: "Hyderabad",
+      createdBy: "David Brown",
+      products: [
+        { productName: "Arduino Uno Board", indentQty: "100", category: "Active" },
+        { productName: "Breadboard 830 Points", indentQty: "500", category: "Mechanical" },
+        { productName: "Jumper Wires Set", indentQty: "1500", category: "Mechanical" }
+      ]
+    },
+    {
+      id: 6,
+      indentNo: "IND-2025-006",
+      type: "External",
+      createdOn: new Date().toISOString().split('T')[0],
+      indentQty: "750",
+      location: "Kolkata",
+      createdBy: "Lisa Garcia",
+      products: [
+        { productName: "Raspberry Pi 4", indentQty: "50", category: "Active" },
+        { productName: "Camera Module V2", indentQty: "100", category: "Active" },
+        { productName: "SD Card 32GB", indentQty: "600", category: "Storage" }
+      ]
+    },
+    {
+      id: 7,
+      indentNo: "IND-2025-007",
+      type: "Internal",
+      createdOn: new Date().toISOString().split('T')[0],
+      indentQty: "1800",
+      location: "Pune",
+      products: [
+        { productName: "Motor Driver L298N", indentQty: "200", category: "Active" },
+        { productName: "DC Motor 12V", indentQty: "300", category: "Mechanical" },
+        { productName: "Wheel Set 65mm", indentQty: "400", category: "Mechanical" },
+        { productName: "Battery 12V 2Ah", indentQty: "900", category: "Power" }
+      ]
+    },
+    {
+      id: 8,
+      indentNo: "IND-2025-008",
+      type: "External",
+      createdOn: new Date().toISOString().split('T')[0],
+      indentQty: "1350",
+      location: "Ahmedabad",
+      products: [
+        { productName: "Ultrasonic Sensor HC-SR04", indentQty: "300", category: "Sensor" },
+        { productName: "Servo Motor SG90", indentQty: "250", category: "Mechanical" },
+        { productName: "IR Sensor Module", indentQty: "400", category: "Sensor" },
+        { productName: "Bluetooth Module HC-05", indentQty: "400", category: "Communication" }
+      ]
+    },
+    {
+      id: 9,
+      indentNo: "IND-2025-009",
+      type: "Internal",
+      createdOn: new Date().toISOString().split('T')[0],
+      indentQty: "1100",
+      location: "Jaipur",
+      products: [
+        { productName: "Relay Module 5V", indentQty: "200", category: "Active" },
+        { productName: "Temperature Sensor LM35", indentQty: "300", category: "Sensor" },
+        { productName: "Humidity Sensor DHT11", indentQty: "300", category: "Sensor" },
+        { productName: "LCD Display 16x2", indentQty: "300", category: "Display" }
+      ]
+    },
+    {
+      id: 10,
+      indentNo: "IND-2025-010",
+      type: "External",
+      createdOn: new Date().toISOString().split('T')[0],
+      indentQty: "1650",
+      location: "Surat",
+      products: [
+        { productName: "ESP32 Development Board", indentQty: "150", category: "Active" },
+        { productName: "WiFi Module ESP8266", indentQty: "200", category: "Communication" },
+        { productName: "GPS Module NEO-6M", indentQty: "100", category: "Navigation" },
+        { productName: "GSM Module SIM800L", indentQty: "200", category: "Communication" },
+        { productName: "Solar Panel 5W", indentQty: "1000", category: "Power" }
+      ]
+    }
+  ];
+
+  const handleSelectIndent = (indentNumber: string) => {
+    // Single selection only - replace previous selection
+    setSelectedIndents([indentNumber]);
+  };
+
+  const handleSelectAll = () => {
+    // Single selection only - select first indent if none selected, otherwise clear
+    if (selectedIndents.length === 0 && filteredIndents.length > 0) {
+      setSelectedIndents([filteredIndents[0].IndentNumber]);
+    } else {
+      setSelectedIndents([]);
+    }
+  };
+
+  const handleDeleteIndents = () => {
+    console.log("Delete selected indents:", selectedIndents);
+  };
+
+  const handleRowClick = (indent: Indent) => {
+    setSelectedIndentForDialog(indent);
+  };
+
+  // Use API data directly since filtering is done on server side
+  const filteredIndents = indents;
+
+  const handleCreateIndent = () => {
+    setShowIndentTypeDialog(true);
+  };
+
+  const handleIndentTypeSelection = (type: 'asset' | 'consumable') => {
+    setShowIndentTypeDialog(false);
+    navigate(`/create-indent?type=${type}`);
+  };
+
+  const handleIndentSelection = (indentId: number) => {
+    // Single selection only - replace previous selection
+    setSelectedIndents([indentId]);
+  };
+
+  const handleSelectAllIndents = () => {
+    // Single selection only - select first indent if none selected, otherwise clear
+    if (selectedIndents.length === 0 && sampleIndents.length > 0) {
+      setSelectedIndents([sampleIndents[0].id]);
+    } else {
+      setSelectedIndents([]);
+    }
+  };
+
+  const handleCreateGatePass = () => {
+    setShowGatePassTypeDialog(true);
+  };
+
+
+
+  const handleGatePassConfirm = () => {
+    setShowGatePassTypeDialog(false);
+    // Navigate to gate pass creation page
+    navigate('/generate-gate-pass');
+  };
+
+  const handleGatePassCancel = () => {
+    setShowGatePassTypeDialog(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="bg-gradient-to-r from-primary to-primary/90 shadow-xl">
+        <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center space-x-4">
+              <Link to="/">
+                <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10 backdrop-blur-sm">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back to Home
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold text-primary-foreground">
+                  Raise Indent
+                </h1>
+                <p className="text-primary-foreground/80 text-sm">
+                  Create and manage indents for products
+                </p>
+              </div>
+            </div>
+            <Button variant="secondary" size="lg" className="shadow-lg w-full sm:w-auto hover:shadow-xl transition-all duration-300" onClick={handleCreateIndent}>
+              <Plus className="w-5 h-5 mr-2" />
+              Create Indent
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="bg-canvas min-h-[calc(100vh-200px)]">
+        <div className="container mx-auto px-4 sm:px-6 py-8 max-w-full">
+          {/* Filters */}
+          <Card className="mb-8 shadow-lg border-0 bg-white/50 backdrop-blur-sm">
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="startDate" className="text-sm font-medium">
+                    Start Date
+                  </Label>
+                  <div className="relative">
+                    <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-hint w-4 h-4" />
+                    <Input
+                      id="startDate"
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => {
+                        setStartDate(e.target.value);
+                      }}
+                      className="pl-10 h-12 shadow-sm"
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="endDate" className="text-sm font-medium">
+                    End Date
+                  </Label>
+                  <div className="relative">
+                    <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-hint w-4 h-4" />
+                    <Input
+                      id="endDate"
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => {
+                        setEndDate(e.target.value);
+                      }}
+                      className="pl-10 h-12 shadow-sm"
+                    />
+                  </div>
+                </div>
+                
+
+                
+                <div className="flex items-end">
+                  <Button 
+                    variant="outline" 
+                    size="lg" 
+                    className="h-12 w-full shadow-sm"
+                    onClick={() => {
+                      setStartDate(new Date().toISOString().split('T')[0]);
+                      setEndDate(new Date().toISOString().split('T')[0]);
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Selection Controls for Mobile */}
+          {isMobile && (
+            <Card className="mb-6 shadow-lg border-0 bg-white/50 backdrop-blur-sm">
+              <CardContent className="p-4">
+                <div className="flex items-center space-x-4">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      checked={selectedIndents.length === filteredIndents.length && filteredIndents.length > 0}
+                      onCheckedChange={handleSelectAll}
+                    />
+                    <label className="text-sm font-medium text-foreground">Select All</label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      checked={selectedIndents.length > 0 && selectedIndents.length < filteredIndents.length}
+                      onCheckedChange={() => setSelectedIndents([])}
+                    />
+                    <label className="text-sm font-medium text-foreground">Select</label>
+                  </div>
+                  {selectedIndents.length > 0 && (
+                    <Badge variant="secondary" className="text-sm">
+                      {selectedIndents.length} selected
+                    </Badge>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Indents Display */}
+          {isMobile ? (
+            // Mobile Card Layout
+            <div className="space-y-4 mb-8">
+              {filteredIndents.map((indent) => (
+                <Card 
+                  key={indent.id} 
+                  className={`shadow-lg border-0 transition-all duration-300 hover:shadow-xl cursor-pointer ${
+                    selectedIndents.includes(indent.id) 
+                      ? 'ring-2 ring-primary bg-primary/5' 
+                      : 'bg-white/50 backdrop-blur-sm'
+                  }`}
+                  onClick={() => handleRowClick(indent)}
+                >
+                  <CardContent className="p-6">
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex items-center space-x-3">
+                        <Checkbox 
+                          checked={selectedIndents.includes(indent.id)}
+                          onCheckedChange={() => handleSelectIndent(indent.id)}
+                        />
+                        <div>
+                          <h3 className="text-lg font-semibold text-foreground">{indent.indentNo}</h3>
+                          <div className="flex items-center space-x-2 mt-1">
+                            <Badge 
+                              variant={indent.type === "Internal" ? "default" : "secondary"}
+                              className="text-xs font-medium"
+                            >
+                              {indent.type}
+                            </Badge>
+                            <Badge 
+                              variant={indent.type === "Internal" ? "default" : "outline"}
+                              className="text-xs font-medium"
+                            >
+                              {indent.type === "Internal" ? "Int" : "Ext"}
+                            </Badge>
+                            <p className="text-sm text-hint">{indent.location}</p>
+                          </div>
+                        </div>
+                      </div>
+                      <Badge variant="outline" className="text-xs">
+                        {indent.indentQty} items
+                      </Badge>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <p className="text-hint">Created On</p>
+                          <p className="font-medium">{indent.createdOn}</p>
+                        </div>
+                        <div>
+                          <p className="text-hint">Created By</p>
+                          <p className="font-medium">{indent.createdBy}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center space-x-2 text-sm">
+                        <MapPin className="w-4 h-4 text-hint" />
+                        <span>{indent.location}</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            // Desktop Table Layout
+            <Card className="mb-8 shadow-lg border-0 bg-white/50 backdrop-blur-sm">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <FileText className="w-5 h-5 mr-2 text-primary" />
+                  Indents List
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <Table>
+                                            <TableHeader>
+                          <TableRow className="bg-secondary/30">
+                            <TableHead className="w-12">
+                              <Checkbox
+                                checked={selectedIndents.length === 1 && filteredIndents.length > 0}
+                                onCheckedChange={handleSelectAll}
+                              />
+                            </TableHead>
+                        <TableHead className="min-w-[150px]">Indent No</TableHead>
+                        <TableHead className="min-w-[120px]">Type</TableHead>
+                        <TableHead className="min-w-[100px]">Int/Ext</TableHead>
+                        <TableHead className="min-w-[150px]">Created By</TableHead>
+                        <TableHead className="min-w-[120px]">Created On</TableHead>
+                        <TableHead className="min-w-[100px]">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {loading ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8">
+                            <div className="flex items-center justify-center">
+                              <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                              Loading indents...
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : error ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8">
+                            <div className="text-red-500">
+                              Error loading indents: {error}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : filteredIndents.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8">
+                            <div className="text-gray-500">
+                              No indents found for the selected date range.
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        filteredIndents.map((indent) => (
+                        <TableRow 
+                          key={indent.IndentNumber}
+                          className={`hover:bg-secondary/20 transition-colors duration-200 cursor-pointer ${
+                            selectedIndents.includes(indent.IndentNumber) ? 'bg-primary/10' : ''
+                          }`}
+                          onClick={() => handleRowClick(indent)}
+                        >
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedIndents.includes(indent.IndentNumber)}
+                              onCheckedChange={() => handleSelectIndent(indent.IndentNumber)}
+                            />
+                          </TableCell>
+                          <TableCell className="font-medium">{indent.IndentNumber}</TableCell>
+                          <TableCell>
+                            <Badge 
+                              variant={indent.IsAsset ? "default" : "secondary"}
+                              className="text-xs font-medium"
+                            >
+                              {indent.IsAsset ? "Asset" : indent.IsConsumable ? "Consumable" : "Unknown"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge 
+                              variant={indent.IsInternal ? "default" : "outline"}
+                              className="text-xs font-medium"
+                            >
+                              {indent.IsInternal ? "Internal" : "External"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-medium">{indent.CreatedBy}</TableCell>
+                          <TableCell>{new Date(indent.CreatedOn).toLocaleDateString()}</TableCell>
+                          <TableCell>
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm"
+                                  className="text-primary hover:text-primary/80"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <Eye className="w-4 h-4 mr-1" />
+                                  View
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-4xl">
+                                <DialogHeader>
+                                  <DialogTitle className="flex items-center">
+                                    <FileText className="w-5 h-5 mr-2 text-primary" />
+                                    Indent Details - {indent.indentNo}
+                                  </DialogTitle>
+                                </DialogHeader>
+                                <div className="space-y-4">
+                                  <div className="grid grid-cols-2 gap-4 p-4 bg-secondary/20 rounded-lg">
+                                    <div>
+                                      <Label className="text-sm font-medium text-muted-foreground">Indent Number</Label>
+                                      <p className="font-semibold">{indent.indentNo}</p>
+                                    </div>
+                                    <div>
+                                      <Label className="text-sm font-medium text-muted-foreground">Type</Label>
+                                      <Badge 
+                                        variant={indent.type === "Internal" ? "default" : "secondary"}
+                                        className="text-xs font-medium"
+                                      >
+                                        {indent.type}
+                                      </Badge>
+                                    </div>
+                                    <div>
+                                      <Label className="text-sm font-medium text-muted-foreground">Created On</Label>
+                                      <p className="font-semibold">{indent.createdOn}</p>
+                                    </div>
+                                    <div>
+                                      <Label className="text-sm font-medium text-muted-foreground">Indent Quantity</Label>
+                                      <p className="font-semibold text-green-600">{indent.indentQty}</p>
+                                    </div>
+                                    <div>
+                                      <Label className="text-sm font-medium text-muted-foreground">Project</Label>
+                                      <p className="font-semibold">{indent.location}</p>
+                                    </div>
+                                  </div>
+                                  
+                                  <div>
+                                    <Label className="text-sm font-medium text-muted-foreground mb-2 block">Products</Label>
+                                    <div className="overflow-x-auto">
+                                      <Table>
+                                        <TableHeader>
+                                          <TableRow>
+                                            <TableHead>Product Name</TableHead>
+                                            <TableHead>Indent Qty</TableHead>
+                                            <TableHead>Category</TableHead>
+                                          </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                          {indent.products.map((product: any, index: number) => (
+                                            <TableRow key={index}>
+                                              <TableCell className="font-medium">{product.productName}</TableCell>
+                                              <TableCell className="text-green-600">{product.indentQty}</TableCell>
+                                              <TableCell>
+                                                <Badge variant="outline" className="text-xs">
+                                                  {product.category}
+                                                </Badge>
+                                              </TableCell>
+                                            </TableRow>
+                                          ))}
+                                        </TableBody>
+                                      </Table>
+                                    </div>
+                                  </div>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
+                          </TableCell>
+                        </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4 mt-6">
+            <Button 
+              variant="outline" 
+              onClick={handleDeleteIndents}
+              disabled={selectedIndents.length === 0}
+              className="flex-1 sm:flex-none"
+              size="lg"
+            >
+              <Trash2 className="w-5 h-5 mr-2" />
+              Delete Indent ({selectedIndents.length})
+            </Button>
+            <Button 
+              variant="secondary"
+              onClick={handleCreateGatePass}
+              disabled={selectedIndents.length === 0}
+              className="flex-1 sm:flex-none"
+              size="lg"
+            >
+              <FileText className="w-5 h-5 mr-2" />
+              Create Gate Pass
+            </Button>
+          </div>
+
+          {/* Indent Type Selection Dialog */}
+          <Dialog open={showIndentTypeDialog} onOpenChange={setShowIndentTypeDialog}>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle className="text-center text-xl font-semibold">
+                  Choose Indent Type
+                </DialogTitle>
+              </DialogHeader>
+              <div className="flex flex-col gap-4 p-4">
+                <Button
+                  onClick={() => handleIndentTypeSelection('asset')}
+                  className="h-16 text-lg font-medium"
+                  size="lg"
+                >
+                  <Package className="w-6 h-6 mr-3" />
+                  Asset
+                </Button>
+                <Button
+                  onClick={() => handleIndentTypeSelection('consumable')}
+                  variant="secondary"
+                  className="h-16 text-lg font-medium"
+                  size="lg"
+                >
+                  <Wrench className="w-6 h-6 mr-3" />
+                  Consumable
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          {/* Gate Pass Confirmation Dialog */}
+          <Dialog open={showGatePassTypeDialog} onOpenChange={setShowGatePassTypeDialog}>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle className="text-center text-xl font-semibold">
+                  Create Gate Pass
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-6 p-4">
+                <div className="text-center">
+                  <p className="text-base text-muted-foreground">
+                    Are you sure you want to create a Gate Pass?
+                  </p>
+                </div>
+                <div className="flex gap-3 pt-4">
+                  <Button
+                    variant="outline"
+                    onClick={handleGatePassCancel}
+                    className="flex-1"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleGatePassConfirm}
+                    className="flex-1"
+                  >
+                    Confirm
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </main>
+
+      {/* Mobile Dialog for Indent Details */}
+      {isMobile && selectedIndentForDialog && (
+        <Dialog open={!!selectedIndentForDialog} onOpenChange={() => setSelectedIndentForDialog(null)}>
+          <DialogContent className="max-w-4xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center">
+                <FileText className="w-5 h-5 mr-2" />
+                Indent Details - {selectedIndentForDialog.indentNo}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="mt-6">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Product Name</TableHead>
+                    <TableHead>Indent Qty</TableHead>
+                    <TableHead>Category</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {selectedIndentForDialog.products.map((product: any, index: number) => (
+                    <TableRow key={index}>
+                      <TableCell className="font-medium">{product.productName}</TableCell>
+                      <TableCell className="font-semibold text-green-600">{product.indentQty}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="text-xs">
+                          {product.category}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <div className="flex justify-end space-x-4 mt-6">
+              <Button variant="outline">
+                Create Indent
+              </Button>
+              <Button variant="destructive">
+                Delete Indent
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+};
+
+export default RaiseIndent; 

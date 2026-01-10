@@ -1,0 +1,939 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Package, ArrowLeft, Search, Trash2, Edit3, Hash, MapPin, Building2, Loader2 } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useState, useEffect } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import AppBar from "@/components/AppBar";
+import { ProductsService, Product, OPUpdateQtyRequest } from "@/lib/products";
+import ResultDialog from "@/components/ui/result-dialog";
+
+const Products = () => {
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [resultDialog, setResultDialog] = useState<{
+    isOpen: boolean;
+    type: 'success' | 'error' | 'info';
+    title: string;
+    message: string;
+  }>({
+    isOpen: false,
+    type: 'info',
+    title: '',
+    message: ''
+  });
+
+  const [updateQuantityDialog, setUpdateQuantityDialog] = useState<{
+    isOpen: boolean;
+    product: Product | null;
+    newQuantity: string;
+    selectedProject: string;
+  }>({
+    isOpen: false,
+    product: null,
+    newQuantity: '',
+    selectedProject: '1'
+  });
+
+  const [serialNumberDialog, setSerialNumberDialog] = useState<{
+    isOpen: boolean;
+    product: Product | null;
+    serialNumbers: Array<{
+      serialNumber: string;
+      project: string;
+      status: 'available' | 'unavailable';
+    }>;
+  }>({
+    isOpen: false,
+    product: null,
+    serialNumbers: []
+  });
+  const isMobile = useIsMobile();
+
+  // Fetch products from API with search
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        // Use the search query for both product name and part number
+        const searchValue = searchQuery.trim();
+        const response = await ProductsService.getProducts(searchValue);
+        setProducts(response.data || []);
+      } catch (err) {
+        setError('Failed to fetch products. Please try again.');
+        console.error('Error fetching products:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // Debounce the API call to avoid too many requests
+    const timeoutId = setTimeout(() => {
+      fetchProducts();
+    }, 300);
+
+    return () => clearTimeout(timeoutId);
+  }, [searchQuery]);
+
+  const handleSelectProduct = (productId: number) => {
+    setSelectedProducts(prev => 
+      prev.includes(productId) 
+        ? prev.filter(id => id !== productId)
+        : [...prev, productId]
+    );
+  };
+
+  const handleSelectAll = () => {
+    if (selectedProducts.length === products.length) {
+      setSelectedProducts([]);
+    } else {
+      setSelectedProducts(products.map(p => p.ProductId));
+    }
+  };
+
+  const handleDelete = async () => {
+    if (selectedProducts.length === 0) {
+      setResultDialog({
+        isOpen: true,
+        type: 'error',
+        title: 'No Products Selected',
+        message: 'Please select at least one product to delete.'
+      });
+      return;
+    }
+
+    setIsDeleting(true);
+
+    try {
+      // Delete each selected product
+      const deletePromises = selectedProducts.map(productId => 
+        ProductsService.deleteProduct(productId)
+      );
+
+      const results = await Promise.all(deletePromises);
+      
+      // Check if all deletions were successful
+      const allSuccessful = results.every(result => result.status === 0);
+      
+      if (allSuccessful) {
+        // Success - show success dialog
+        setResultDialog({
+          isOpen: true,
+          type: 'success',
+          title: 'Products Deleted Successfully!',
+          message: `Successfully deleted ${selectedProducts.length} product${selectedProducts.length > 1 ? 's' : ''}.`
+        });
+        
+        // Clear selection and refresh products
+        setSelectedProducts([]);
+        // Refresh the products list
+        const response = await ProductsService.getProducts();
+        setProducts(response.data || []);
+      } else {
+        // Some deletions failed
+        const failedCount = results.filter(result => result.status !== 0).length;
+        setResultDialog({
+          isOpen: true,
+          type: 'error',
+          title: 'Partial Deletion Failure',
+          message: `Failed to delete ${failedCount} out of ${selectedProducts.length} products. Please try again.`
+        });
+      }
+    } catch (error) {
+      console.error('Error deleting products:', error);
+      setResultDialog({
+        isOpen: true,
+        type: 'error',
+        title: 'Delete Error',
+        message: 'Failed to delete products. Please check your connection and try again.'
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <AppBar 
+        title="Products"
+        subtitle="Manage your product catalog"
+        showLogo={false}
+        backButton={
+          <Link to="/">
+            <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back
+            </Button>
+          </Link>
+        }
+      >
+        <Link to="/create-product" className="w-full sm:w-auto">
+          <Button variant="secondary" size="lg" className="shadow-lg w-full sm:w-auto hover:shadow-xl transition-all duration-300">
+            <Plus className="w-5 h-5 mr-2" />
+            Create Product
+          </Button>
+        </Link>
+      </AppBar>
+
+      {/* Main Content */}
+      <main className="bg-canvas h-[calc(100vh-120px)] flex flex-col">
+        <div className="container mx-auto px-4 sm:px-6 py-6 flex flex-col h-full">
+          {/* Search Section */}
+          <Card className="mb-6 shadow-lg border-0 bg-white/50 backdrop-blur-sm flex-shrink-0">
+            <CardContent className="p-6">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-hint w-4 h-4" />
+                <Input
+              placeholder="Search by product name or part number..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 h-12 shadow-sm max-w-md"
+            />
+                  <span className="text-sm text-foreground">
+            </CardContent>
+          </Card>
+
+          {/* Loading State - Fixed */}
+          {loading && (
+            <Card className="p-8 flex-shrink-0">
+              <div className="text-center space-y-4">
+                <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
+                <p className="text-muted-foreground">Loading products...</p>
+                  <span className="text-sm text-foreground">
+            </Card>
+          )}
+
+          {/* Error State - Fixed */}
+          {error && !loading && (
+            <Card className="p-6 border-destructive/20 bg-destructive/5 flex-shrink-0">
+              <div className="text-center space-y-4">
+                <p className="text-destructive font-medium">{error}</p>
+                <Button 
+                  variant="outline" 
+                  onClick={() => window.location.reload()}
+                  className="border-destructive/20 text-destructive hover:bg-destructive/10"
+                >
+                  Try Again
+                </Button>
+                  <span className="text-sm text-foreground">
+            </Card>
+          )}
+
+          {/* Products Table/Cards - Scrollable */}
+          {!loading && !error && (
+            <div className="flex flex-col h-full min-h-0">
+              {/* Action Bar - Fixed */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-3 flex-shrink-0">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    checked={selectedProducts.length === products.length}
+                    onCheckedChange={handleSelectAll}
+                  />
+                  <span className="text-sm text-foreground">
+                    {selectedProducts.length} of {products.length} selected
+                  </span>
+                    <span className="text-sm text-foreground">
+                {selectedProducts.length > 0 && (
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={selectedProducts.length > 1}
+                      onClick={() => {
+                        const selectedProductsData = products.filter(p => selectedProducts.includes(p.ProductId));
+                        
+                        // Check if we have mixed product types
+                        const hasSerialNumberProducts = selectedProductsData.filter(p => p.HasSerialNumber);
+                        const noSerialNumberProducts = selectedProductsData.filter(p => !p.HasSerialNumber);
+                        
+                        if (hasSerialNumberProducts.length > 0 && noSerialNumberProducts.length > 0) {
+                          setResultDialog({
+                            isOpen: true,
+                            type: 'error',
+                            title: 'Mixed Product Types',
+                            message: 'Cannot update mixed product types. Please select only products with serial numbers OR only products without serial numbers.'
+                          });
+                          return;
+                        }
+                        
+                        if (hasSerialNumberProducts.length > 0) {
+                          // Open serial number dialog for products with serial numbers
+                          const firstProduct = hasSerialNumberProducts[0];
+                          
+                          // Add sample serial numbers for "Sample 1" product
+                          let sampleSerialNumbers = [];
+                          if (firstProduct.ProductName === "Sample 1") {
+                            sampleSerialNumbers = [
+                              {
+                                serialNumber: "SN001-2024",
+                                project: "Project Alpha",
+                                status: 'available' as const
+                              },
+                              {
+                                serialNumber: "SN002-2024",
+                                project: "Project Beta",
+                                status: 'available' as const
+                              },
+                              {
+                                serialNumber: "SN003-2024",
+                                project: "Main Warehouse",
+                                status: 'unavailable' as const
+                              },
+                              {
+                                serialNumber: "SN004-2024",
+                                project: "R&D Laboratory",
+                                status: 'available' as const
+                              },
+                              {
+                                serialNumber: "SN005-2024",
+                                project: "Project Alpha",
+                                status: 'unavailable' as const
+                              }
+                            ];
+                          }
+                          
+                          setSerialNumberDialog({
+                            isOpen: true,
+                            product: firstProduct,
+                            serialNumbers: sampleSerialNumbers
+                          });
+                        } else {
+                          // Open update quantity dialog for products without serial numbers
+                          const firstProduct = noSerialNumberProducts[0];
+                          setUpdateQuantityDialog({
+                            isOpen: true,
+                            product: firstProduct,
+                            newQuantity: firstProduct.OpeningStock?.toString() || '0',
+                            selectedProject: '1'
+                          });
+                        }
+                      }}
+                      className="flex items-center gap-2"
+                    >
+                      Update Quantity
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={handleDelete}
+                      disabled={isDeleting}
+                      className="flex items-center gap-2"
+                    >
+                      {isDeleting ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          Deleting...
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 className="w-4 h-4" />
+                          Delete Selected
+                        </>
+                      )}
+                    </Button>
+                      <span className="text-sm text-foreground">
+                )}
+                  <span className="text-sm text-foreground">
+
+            {/* Mobile Cards View - Scrollable */}
+            {isMobile ? (
+              <div className="flex-1 overflow-y-auto space-y-4 pr-2">
+                {products.map((product) => (
+                  <Card key={product.ProductId} className="hover:shadow-lg transition-shadow">
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-foreground text-lg mb-1">
+                            {product.ProductName}
+                          </h3>
+                          <p className="text-hint text-sm mb-2">
+                            Part: {product.PartNumber}
+                          </p>
+                          <div className="flex flex-wrap gap-2 mb-3">
+                            <Badge variant="secondary" className="text-xs">
+                              {product.CategoryName || 'N/A'}
+                            </Badge>
+                            <Badge variant="outline" className="text-xs">
+                              {product.IsAsset ? 'Asset' : product.IsConsumable ? 'Consumable' : 'Other'}
+                            </Badge>
+                              <span className="text-sm text-foreground">
+                            <span className="text-sm text-foreground">
+                        <Checkbox
+                          checked={selectedProducts.includes(product.ProductId)}
+                          onCheckedChange={() => handleSelectProduct(product.ProductId)}
+                        />
+                  <span className="text-sm text-foreground">
+            </CardContent>
+          </Card>
+                          <span className="text-sm text-foreground">
+                      
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        <div>
+                          <span className="text-hint">Value:</span>
+                          <p className="text-foreground font-medium">{product.ComponentValue} {product.ComponentUnits}</p>
+                            <span className="text-sm text-foreground">
+                        <div>
+                          <span className="text-hint">Stock:</span>
+                          <p className="text-foreground font-medium">{product.OpeningStock}</p>
+                            <span className="text-sm text-foreground">
+                        <div>
+                          <span className="text-hint">Cost:</span>
+                          <p className="text-foreground font-medium">₹{product.CostOfPurchase}</p>
+                            <span className="text-sm text-foreground">
+                        <div>
+                          <span className="text-hint">Project:</span>
+                          <p className="text-foreground font-medium">{product.ProjectName || 'N/A'}</p>
+                            <span className="text-sm text-foreground">
+                          <span className="text-sm text-foreground">
+                      
+                      <div className="flex justify-end mt-4 space-x-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => navigate('/edit-product', { state: { product } })}
+                        >
+                          <Edit3 className="w-4 h-4 mr-1" />
+                          Edit
+                        </Button>
+                          <span className="text-sm text-foreground">
+                    </CardContent>
+                  </Card>
+                ))}
+                  <span className="text-sm text-foreground">
+            ) : (
+              /* Desktop Table View - Scrollable */
+                                          <div className="flex-1 overflow-hidden">
+                <Card className="h-full flex flex-col">
+                  <div className="flex-1 relative">
+                    <div className="absolute inset-0 overflow-auto">
+                      <Table className="relative">
+                        <TableHeader className="sticky top-0 bg-card shadow-sm z-10">
+                          <TableRow className="hover:bg-transparent border-b border-border">
+                            <TableHead className="w-12 bg-card font-semibold text-foreground border-r border-border/50">
+                              <Checkbox
+                                checked={selectedProducts.length === products.length}
+                                onCheckedChange={handleSelectAll}
+                              />
+                  <span className="text-sm text-foreground">
+            </CardContent>
+          </Card>
+                            </TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[150px]">Product Name</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[120px]">Part Number</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[120px]">Component Value</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[120px]">Component Units</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[120px]">Bin Location</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[100px]">HSN Code</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[120px]">Purchase GST</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[140px]">Cost of Purchase</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[120px]">Opening Stock</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[100px]">Category</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[100px]">Division</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[80px]">ROL</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[120px]">Project</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[140px]">Has Serial Number</TableHead>
+                            <TableHead className="bg-card font-semibold text-foreground border-r border-border/50 min-w-[100px]">Type</TableHead>
+                            <TableHead className="w-24 bg-card font-semibold text-foreground min-w-[80px]">Actions</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {products.map((product) => (
+                            <TableRow key={product.ProductId} className="hover:bg-accent/50 border-b border-border/30">
+                              <TableCell className="border-r border-border/30">
+                                <Checkbox
+                                  checked={selectedProducts.includes(product.ProductId)}
+                                  onCheckedChange={() => handleSelectProduct(product.ProductId)}
+                                />
+                  <span className="text-sm text-foreground">
+            </CardContent>
+          </Card>
+                              </TableCell>
+                              <TableCell className="text-foreground font-medium border-r border-border/30">{product.ProductName}</TableCell>
+                              <TableCell className="text-foreground border-r border-border/30">{product.PartNumber}</TableCell>
+                              <TableCell className="text-foreground border-r border-border/30">{product.ComponentValue}</TableCell>
+                              <TableCell className="text-foreground border-r border-border/30">{product.ComponentUnits}</TableCell>
+                              <TableCell className="text-foreground border-r border-border/30">{product.BinLocation}</TableCell>
+                              <TableCell className="text-foreground border-r border-border/30">{product.HSNCode}</TableCell>
+                              <TableCell className="text-foreground border-r border-border/30">{product.PurchaseGST}%</TableCell>
+                              <TableCell className="text-foreground border-r border-border/30">₹{product.CostOfPurchase.toLocaleString()}</TableCell>
+                              <TableCell className="text-foreground border-r border-border/30">{product.OpeningStock}</TableCell>
+                              <TableCell className="border-r border-border/30">
+                                <Badge variant="secondary">{product.CategoryName || 'N/A'}</Badge>
+                              </TableCell>
+                              <TableCell className="text-foreground border-r border-border/30">{product.Division}</TableCell>
+                              <TableCell className="text-foreground border-r border-border/30">{product.ROL}</TableCell>
+                              <TableCell className="text-foreground border-r border-border/30">{product.ProjectName || 'N/A'}</TableCell>
+                              <TableCell className="border-r border-border/30">
+                                <Badge variant={product.HasSerialNumber ? "default" : "outline"}>
+                                  {product.HasSerialNumber ? "Yes" : "No"}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="border-r border-border/30">
+                                <Badge variant={product.IsAsset ? "default" : product.IsConsumable ? "secondary" : "outline"}>
+                                  {product.IsAsset ? "Asset" : product.IsConsumable ? "Consumable" : "Other"}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex space-x-2">
+                                  <Button 
+                                    variant="outline" 
+                                    size="sm"
+                                    onClick={() => navigate('/edit-product', { state: { product } })}
+                                  >
+                                    <Edit3 className="w-4 h-4" />
+                                  </Button>
+                                    <span className="text-sm text-foreground">
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                        <span className="text-sm text-foreground">
+                      <span className="text-sm text-foreground">
+                </Card>
+                  <span className="text-sm text-foreground">
+            )}
+          </div>
+        )}
+        </div>
+      </main>
+
+      {/* Serial Number Dialog */}
+      {serialNumberDialog.isOpen && serialNumberDialog.product && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background rounded-lg p-6 w-full max-w-4xl mx-4 max-h-[90vh] overflow-y-auto">
+            <h3 className="text-lg font-semibold mb-4">Add Serial Numbers</h3>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="productName" className="text-sm font-medium">
+                  Product Name
+                </Label>
+                <CardContent className="p-6">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-hint w-4 h-4" />
+                <Input
+                  id="productName"
+                  value={serialNumberDialog.product.ProductName}
+                  disabled
+                  className="mt-1"
+                />
+                  <span className="text-sm text-foreground">
+            </CardContent>
+          </Card>
+                  <span className="text-sm text-foreground">
+              
+              {/* Add New Serial Number Form */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-lg">
+                <div>
+                  <Label htmlFor="newSerialNumber" className="text-sm font-medium">
+                    Serial Number *
+                  </Label>
+                  <CardContent className="p-6">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-hint w-4 h-4" />
+                <Input
+                    id="newSerialNumber"
+                    placeholder="Enter serial number"
+                    className="mt-1"
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter') {
+                        const serialNumber = (e.target as HTMLInputElement).value.trim();
+                        const project = (document.getElementById('newProject') as HTMLInputElement).value.trim();
+                        
+                        if (serialNumber && project) {
+                          setSerialNumberDialog(prev => ({
+                            ...prev,
+                            serialNumbers: [...prev.serialNumbers, {
+                              serialNumber,
+                              project,
+                              status: 'available'
+                            }]
+                          }));
+                          
+                          // Clear inputs
+                          (e.target as HTMLInputElement).value = '';
+                          (document.getElementById('newProject') as HTMLInputElement).value = '';
+                        }
+                      }
+                    }}
+                  />
+                  <span className="text-sm text-foreground">
+            </CardContent>
+          </Card>
+                    <span className="text-sm text-foreground">
+                
+                <div>
+                  <Label htmlFor="newProject" className="text-sm font-medium">
+                    Project *
+                  </Label>
+                  <CardContent className="p-6">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-hint w-4 h-4" />
+                <Input
+                    id="newProject"
+                    placeholder="Enter project"
+                    className="mt-1"
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter') {
+                        const serialNumber = (document.getElementById('newSerialNumber') as HTMLInputElement).value.trim();
+                        const project = (e.target as HTMLInputElement).value.trim();
+                        
+                        if (serialNumber && project) {
+                          setSerialNumberDialog(prev => ({
+                            ...prev,
+                            serialNumbers: [...prev.serialNumbers, {
+                              serialNumber,
+                              project,
+                              status: 'available'
+                            }]
+                          }));
+                          
+                          // Clear inputs
+                          (document.getElementById('newSerialNumber') as HTMLInputElement).value = '';
+                          (e.target as HTMLInputElement).value = '';
+                        }
+                      }
+                    }}
+                  />
+                  <span className="text-sm text-foreground">
+            </CardContent>
+          </Card>
+                    <span className="text-sm text-foreground">
+                
+                <div className="flex items-end">
+                  <Button
+                    onClick={() => {
+                      const serialNumber = (document.getElementById('newSerialNumber') as HTMLInputElement).value.trim();
+                      const project = (document.getElementById('newProject') as HTMLInputElement).value.trim();
+                      
+                      if (serialNumber && project) {
+                        setSerialNumberDialog(prev => ({
+                          ...prev,
+                          serialNumbers: [...prev.serialNumbers, {
+                            serialNumber,
+                            project,
+                            status: 'available'
+                          }]
+                        }));
+                        
+                        // Clear inputs
+                        (document.getElementById('newSerialNumber') as HTMLInputElement).value = '';
+                        (document.getElementById('newProject') as HTMLInputElement).value = '';
+                      }
+                    }}
+                    className="w-full"
+                  >
+                    Add Serial Number
+                  </Button>
+                    <span className="text-sm text-foreground">
+                  <span className="text-sm text-foreground">
+              
+              {/* Serial Numbers Table */}
+              <div className="border rounded-lg">
+                <div className="p-4 border-b">
+                  <h4 className="font-medium">Serial Numbers ({serialNumberDialog.serialNumbers.length})</h4>
+                    <span className="text-sm text-foreground">
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Serial Number</TableHead>
+                        <TableHead>Project</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="w-24">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {serialNumberDialog.serialNumbers.map((item, index) => (
+                        <TableRow key={index}>
+                          <TableCell>{item.serialNumber}</TableCell>
+                          <TableCell>{item.project}</TableCell>
+                          <TableCell>
+                            <Select
+                              value={item.status}
+                              onValueChange={(value: 'available' | 'unavailable') => {
+                                setSerialNumberDialog(prev => ({
+                                  ...prev,
+                                  serialNumbers: prev.serialNumbers.map((sn, i) => 
+                                    i === index ? { ...sn, status: value } : sn
+                                  )
+                                }));
+                              }}
+                            >
+                              <SelectTrigger className="w-32">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="available">Available</SelectItem>
+                                <SelectItem value="unavailable">Unavailable</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={selectedProducts.length > 1}
+                      onClick={() => {
+                                setSerialNumberDialog(prev => ({
+                                  ...prev,
+                                  serialNumbers: prev.serialNumbers.filter((_, i) => i !== index)
+                                }));
+                              }}
+                            >
+                              Remove
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {serialNumberDialog.serialNumbers.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                            No serial numbers added yet. Use the form above to add serial numbers.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                    <span className="text-sm text-foreground">
+                  <span className="text-sm text-foreground">
+            </div>
+            
+            <div className="flex gap-2 mt-6 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => setSerialNumberDialog({ isOpen: false, product: null, serialNumbers: [] })}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  if (serialNumberDialog.serialNumbers.length === 0) {
+                    setResultDialog({
+                      isOpen: true,
+                      type: 'error',
+                      title: 'No Serial Numbers',
+                      message: 'Please add at least one serial number before saving.'
+                    });
+                    return;
+                  }
+
+                  try {
+                    // TODO: Call API to save serial numbers
+                    // For now, show success message
+                    setResultDialog({
+                      isOpen: true,
+                      type: 'success',
+                      title: 'Serial Numbers Added Successfully!',
+                      message: `Successfully added ${serialNumberDialog.serialNumbers.length} serial number(s) for ${serialNumberDialog.product.ProductName}.`
+                    });
+                    
+                    // Close the dialog
+                    setSerialNumberDialog({ isOpen: false, product: null, serialNumbers: [] });
+                    
+                    // Refresh products list
+                    const response = await ProductsService.getProducts();
+                    setProducts(response.data || []);
+                    
+                    // Clear selection
+                    setSelectedProducts([]);
+                  } catch (error) {
+                    setResultDialog({
+                      isOpen: true,
+                      type: 'error',
+                      title: 'Save Failed',
+                      message: 'Failed to save serial numbers. Please try again.'
+                    });
+                  }
+                }}
+              >
+                Save Serial Numbers
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Update Quantity Dialog */}
+      {updateQuantityDialog.isOpen && updateQuantityDialog.product && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 className="text-lg font-semibold mb-4">Update Quantity</h3>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="productName" className="text-sm font-medium">
+                  Product Name
+                </Label>
+                <CardContent className="p-6">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-hint w-4 h-4" />
+                <Input
+                  id="productName"
+                  value={updateQuantityDialog.product.ProductName}
+                  disabled
+                  className="mt-1"
+                />
+                  <span className="text-sm text-foreground">
+            </CardContent>
+          </Card>
+                  <span className="text-sm text-foreground">
+              <div>
+                <Label htmlFor="currentQuantity" className="text-sm font-medium">
+                  Current OP Stock
+                </Label>
+                <CardContent className="p-6">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-hint w-4 h-4" />
+                <Input
+                  id="currentQuantity"
+                  value={updateQuantityDialog.product.OpeningStock}
+                  disabled
+                  className="mt-1"
+                />
+                  <span className="text-sm text-foreground">
+            </CardContent>
+          </Card>
+                  <span className="text-sm text-foreground">
+              <div>
+                <Label htmlFor="newQuantity" className="text-sm font-medium">
+                  New OP Stock *
+                </Label>
+                <CardContent className="p-6">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-hint w-4 h-4" />
+                <Input
+                  id="newQuantity"
+                  type="number"
+                  value={updateQuantityDialog.newQuantity}
+                  onChange={(e) => setUpdateQuantityDialog(prev => ({ ...prev, newQuantity: e.target.value }))}
+                  placeholder="Enter new quantity"
+                  className="mt-1"
+                  min="0"
+                />
+                  <span className="text-sm text-foreground">
+            </CardContent>
+          </Card>
+                  <span className="text-sm text-foreground">
+              <div>
+                <Label htmlFor="project" className="text-sm font-medium">
+                  Project *
+                </Label>
+                <Select
+                  value={updateQuantityDialog.selectedProject}
+                  onValueChange={(value) => setUpdateQuantityDialog(prev => ({ ...prev, selectedProject: value }))}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Select project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">Inventory Vault</SelectItem>
+                    <SelectItem value="2">Project Alpha</SelectItem>
+                    <SelectItem value="3">Project Beta</SelectItem>
+                    <SelectItem value="4">Main Warehouse</SelectItem>
+                    <SelectItem value="5">R&D Laboratory</SelectItem>
+                  </SelectContent>
+                </Select>
+                  <span className="text-sm text-foreground">
+            </div>
+            <div className="flex gap-2 mt-6 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => setUpdateQuantityDialog({ isOpen: false, product: null, newQuantity: '', selectedProject: '1' })}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  const newQuantity = parseInt(updateQuantityDialog.newQuantity);
+                  if (isNaN(newQuantity) || newQuantity < 0) {
+                    setResultDialog({
+                      isOpen: true,
+                      type: 'error',
+                      title: 'Invalid Quantity',
+                      message: 'Please enter a valid positive number for the new quantity.'
+                    });
+                    return;
+                  }
+
+                  try {
+                    // Prepare API request data
+                    const updateData: OPUpdateQtyRequest = {
+                      ProductCode: updateQuantityDialog.product.ProductId,
+                      LocationID: parseInt(updateQuantityDialog.selectedProject),
+                      Qty: newQuantity
+                    };
+
+                    // Call the API to update quantity
+                    const response = await ProductsService.updateQuantity(updateData);
+                    
+                    if (response.status === 0) {
+                      // Success
+                      setResultDialog({
+                        isOpen: true,
+                        type: 'success',
+                        title: 'Quantity Updated Successfully!',
+                        message: response.message || `OP Stock updated from ${updateQuantityDialog.product.OpeningStock} to ${newQuantity}.`
+                      });
+                      
+                      // Close the dialog
+                      setUpdateQuantityDialog({ isOpen: false, product: null, newQuantity: '', selectedProject: '1' });
+                      
+                      // Refresh products list
+                      const productsResponse = await ProductsService.getProducts();
+                      setProducts(productsResponse.data || []);
+                      
+                      // Clear selection
+                      setSelectedProducts([]);
+                    } else {
+                      // API returned an error
+                      setResultDialog({
+                        isOpen: true,
+                        type: 'error',
+                        title: 'Update Failed',
+                        message: response.message || 'Failed to update quantity. Please try again.'
+                      });
+                    }
+                  } catch (error) {
+                    setResultDialog({
+                      isOpen: true,
+                      type: 'error',
+                      title: 'Update Failed',
+                      message: 'Failed to update quantity. Please try again.'
+                    });
+                  }
+                }}
+              >
+                Update Quantity
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Result Dialog */}
+      <ResultDialog
+        isOpen={resultDialog.isOpen}
+        onClose={() => setResultDialog(prev => ({ ...prev, isOpen: false }))}
+        type={resultDialog.type}
+        title={resultDialog.title}
+        message={resultDialog.message}
+      />
+    </div>
+  );
+};
+
+export default Products;

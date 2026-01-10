@@ -1,0 +1,39 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Icon Generator</title>
+</head>
+<body>
+    <div id="icon-container"></div>
+    <script>
+        const svg = ` `;
+        const container = document.getElementById('icon-container');
+        container.innerHTML = svg;
+        
+        // Function to convert SVG to canvas and download as PNG
+        function downloadIcon(size, filename) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            
+            const img = new Image();
+            img.onload = function() {
+                ctx.drawImage(img, 0, 0, size, size);
+                const link = document.createElement('a');
+                link.download = filename;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            };
+            img.src = 'data:image/svg+xml;base64,' + btoa(svg);
+        }
+        
+        // Generate all required sizes
+        const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+        sizes.forEach(size => {
+            setTimeout(() => downloadIcon(size, `icon-${size}x${size}.png`), size * 10);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Constelli Logo PNG Generator</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .icon-container { margin: 20px 0; }
+        canvas { border: 1px solid #ddd; margin: 10px; }
+        .download-btn { 
+            background: #007bff; 
+            color: white; 
+            padding: 10px 20px; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Constelli Logo PNG Generator</h1>
+    <p>This page generates PNG versions of the Constelli logo in different sizes.</p>
+    
+    <div class="icon-container">
+        <h3>16x16 (favicon size)</h3>
+        <canvas id="canvas16" width="16" height="16"></canvas>
+        <button class="download-btn" onclick="downloadCanvas('canvas16', 'constelli-16x16.png')">Download 16x16</button>
+    </div>
+    
+    <div class="icon-container">
+        <h3>32x32 (standard favicon)</h3>
+        <canvas id="canvas32" width="32" height="32"></canvas>
+        <button class="download-btn" onclick="downloadCanvas('canvas32', 'constelli-32x32.png')">Download 32x32</button>
+    </div>
+    
+    <div class="icon-container">
+        <h3>64x64</h3>
+        <canvas id="canvas64" width="64" height="64"></canvas>
+        <button class="download-btn" onclick="downloadCanvas('canvas64', 'constelli-64x64.png')">Download 64x64</button>
+    </div>
+    
+    <div class="icon-container">
+        <h3>128x128</h3>
+        <canvas id="canvas128" width="128" height="128"></canvas>
+        <button class="download-btn" onclick="downloadCanvas('canvas128', 'constelli-128x128.png')">Download 128x128</button>
+    </div>
+    
+    <div class="icon-container">
+        <h3>256x256</h3>
+        <canvas id="canvas256" width="256" height="256"></canvas>
+        <button class="download-btn" onclick="downloadCanvas('canvas256', 'constelli-256x256.png')">Download 256x256</button>
+    </div>
+    
+    <div class="icon-container">
+        <h3>512x512</h3>
+        <canvas id="canvas512" width="512" height="512"></canvas>
+        <button class="download-btn" onclick="downloadCanvas('canvas512', 'constelli-512x512.png')">Download 512x512</button>
+    </div>
+
+    <script>
+        function drawConstelliLogo(canvas, size) {
+            const ctx = canvas.getContext('2d');
+            const scale = size / 32; // Base size is 32x32
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, size, size);
+            
+            // Create gradient
+            const gradient = ctx.createLinearGradient(0, 0, size, size);
+            gradient.addColorStop(0, '#1a1a1a');
+            gradient.addColorStop(1, '#333333');
+            
+            // Draw square background with rounded corners
+            const margin = 2 * scale;
+            const cornerRadius = 4 * scale;
+            ctx.fillStyle = gradient;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1 * scale;
+            
+            ctx.beginPath();
+            ctx.roundRect(margin, margin, size - 2 * margin, size - 2 * margin, cornerRadius);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Draw three dots and connecting lines
+            const dotRadius = 2 * scale;
+            const lineWidth = 2 * scale;
+            
+            // Dot positions (scaled)
+            const dot1 = { x: 8 * scale, y: 10 * scale };
+            const dot2 = { x: 16 * scale, y: 22 * scale };
+            const dot3 = { x: 24 * scale, y: 10 * scale };
+            
+            // Draw lines first
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(dot1.x, dot1.y);
+            ctx.lineTo(dot2.x, dot2.y);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(dot2.x, dot2.y);
+            ctx.lineTo(dot3.x, dot3.y);
+            ctx.stroke();
+            
+            // Draw dots
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(dot1.x, dot1.y, dotRadius, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(dot2.x, dot2.y, dotRadius, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(dot3.x, dot3.y, dotRadius, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+        
+        function downloadCanvas(canvasId, filename) {
+            const canvas = document.getElementById(canvasId);
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+        
+        // Draw logos on all canvases
+        document.addEventListener('DOMContentLoaded', function() {
+            drawConstelliLogo(document.getElementById('canvas16'), 16);
+            drawConstelliLogo(document.getElementById('canvas32'), 32);
+            drawConstelliLogo(document.getElementById('canvas64'), 64);
+            drawConstelliLogo(document.getElementById('canvas128'), 128);
+            drawConstelliLogo(document.getElementById('canvas256'), 256);
+            drawConstelliLogo(document.getElementById('canvas512'), 512);
+        });
+    </script>
+</body>
+</html>

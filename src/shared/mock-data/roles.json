@@ -1,0 +1,31 @@
+{
+  "status": 0,
+  "message": "Success",
+  "data": [
+    {
+      "RoleId": 1,
+      "RoleName": "Administrator",
+      "Description": "Full system access",
+      "CreatedDate": "2024-01-01T00:00:00"
+    },
+    {
+      "RoleId": 2,
+      "RoleName": "Manager",
+      "Description": "Management access with approval rights",
+      "CreatedDate": "2024-01-01T00:00:00"
+    },
+    {
+      "RoleId": 3,
+      "RoleName": "User",
+      "Description": "Standard user access",
+      "CreatedDate": "2024-01-01T00:00:00"
+    },
+    {
+      "RoleId": 4,
+      "RoleName": "Viewer",
+      "Description": "Read-only access",
+      "CreatedDate": "2024-01-01T00:00:00"
+    }
+  ]
+}
+

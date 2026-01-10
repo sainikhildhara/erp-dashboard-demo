@@ -1,0 +1,50 @@
+{
+  "status": 0,
+  "message": "Success",
+  "data": [
+    {
+      "IndentNo": "IND-2024-001",
+      "IndentNumber": "IND-2024-001",
+      "CreatedOn": "2024-01-08T10:00:00",
+      "CreatedBy": "manager1",
+      "Status": "Pending",
+      "LocationID": 1,
+      "IsAsset": false,
+      "IsConsumable": true,
+      "IsInternal": true,
+      "IsExternal": false,
+      "Company": "Enterprise Inventory ERP (Demo)",
+      "Address": "123 Main Street"
+    },
+    {
+      "IndentNo": "IND-2024-002",
+      "IndentNumber": "IND-2024-002",
+      "CreatedOn": "2024-01-09T14:30:00",
+      "CreatedBy": "user1",
+      "Status": "Approved",
+      "LocationID": 1,
+      "IsAsset": true,
+      "IsConsumable": false,
+      "IsInternal": false,
+      "IsExternal": true,
+      "Company": "Enterprise Inventory ERP (Demo)",
+      "Address": "123 Main Street"
+    },
+    {
+      "IndentNo": "IND-2024-003",
+      "IndentNumber": "IND-2024-003",
+      "CreatedOn": "2024-01-10T09:15:00",
+      "CreatedBy": "manager1",
+      "Status": "In Transit",
+      "LocationID": 2,
+      "IsAsset": false,
+      "IsConsumable": true,
+      "IsInternal": true,
+      "IsExternal": false,
+      "Company": "Enterprise Inventory ERP (Demo)",
+      "Address": "456 Warehouse Road"
+    }
+  ],
+  "TotalRecords": 3
+}
+

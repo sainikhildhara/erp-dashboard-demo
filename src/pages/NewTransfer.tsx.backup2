@@ -1,0 +1,962 @@
+import React, { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ArrowLeft, Eye, CheckCircle, XCircle, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { getApiUrl, API_CONFIG } from "@/config/api";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+// Interfaces for API responses
+interface IndentItem {
+  ProductCode: string;
+  PartNumber: string;
+  Status: string;
+  IndentQty: number;
+  Title: string;
+  HasSerialNumber: number;
+  UnitPrice: number;
+  AvailableQty: number;
+  SerialNumbers: string[];
+}
+
+interface Indent {
+  IndentNo: string;
+  LocationID: number;
+  CreatedOn: string;
+  CreatedBy: string;
+  IsAsset: boolean;
+  IsConsumable: boolean;
+  IsInternal: boolean;
+  IsExternal: boolean;
+  Company: string;
+  Address: string;
+  Status: string;
+  IndentNumber: string;
+  IndentItems: IndentItem[];
+}
+
+interface IndentSearchResponse {
+  Header: any[];
+  EditableColumns: any[];
+  ValueChangeColumns: any[];
+  TwoFields: any[];
+  status: number;
+  message: string;
+  data: Indent[];
+  TotalRecords: number;
+}
+
+interface Project {
+  ProjectId: number;
+  ProjectName: string;
+  ProjectCode: string;
+  ProjectType: string;
+  ProjectBudget: number;
+  Address: string;
+  ContactPerson: string;
+  Phone: string;
+  Company: string;
+  CreatedDate: string;
+  IsActive: boolean;
+}
+
+interface TransferProduct {
+  ProductId: number;
+  UnitPrice: number;
+  GstPer: number;
+  Total: number;
+  InvRef: string;
+  IndentQty: number;
+  IsAsset: boolean;
+  IsConsumable: boolean;
+  IsInternal: boolean;
+  IsExternal: boolean;
+  Company: string;
+  CompanyAddress: string;
+  SerialNumbers: string[];
+}
+
+interface TransferRequest {
+  IndentNo: string;
+  FromProjectID: number;
+  ToProjectID: number;
+  TransferDate: string;
+  Products: TransferProduct[];
+}
+
+interface TransferResponse {
+  Header: any[];
+  EditableColumns: any[];
+  ValueChangeColumns: any[];
+  TwoFields: any[];
+  status: number;
+  message: string;
+  data: any;
+  TotalRecords: number;
+}
+
+const NewTransfer = () => {
+  const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const [filters, setFilters] = useState({
+    indent: "",
+    partNumber: "",
+    productName: "",
+    source: "",
+    destination: "",
+    invoiceDate: new Date().toISOString().split('T')[0]
+  });
+
+  const [indentLoading, setIndentLoading] = useState(false);
+  const [searchedIndents, setSearchedIndents] = useState<Indent[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [selectedIndent, setSelectedIndent] = useState<Indent | null>(null);
+  const [destinationDisabled, setDestinationDisabled] = useState(false);
+  const [transferingQuantities, setTransferingQuantities] = useState<Record<string, { qty: string; count: string }>>({});
+  const [selectedSerialNumbers, setSelectedSerialNumbers] = useState<Record<string, string[]>>({});
+  const [expandedIndent, setExpandedIndent] = useState<string | null>(null);
+  const [selectedProducts, setSelectedProducts] = useState<Record<string, string[]>>({});
+  const [transferLoading, setTransferLoading] = useState(false);
+  const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+  const [showErrorDialog, setShowErrorDialog] = useState(false);
+  const [transferMessage, setTransferMessage] = useState("");
+
+  // Get auth headers helper function
+  const getAuthHeaders = (): Record<string, string> => {
+    const token = localStorage.getItem('constelli_access_token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  // Handle transfering quantity changes
+  const handleTransferingQtyChange = (productCode: string, value: string) => {
+    // Only allow numerical values
+    const numericValue = value.replace(/[^0-9]/g, '');
+    
+    setTransferingQuantities(prev => ({
+      ...prev,
+      [productCode]: {
+        ...prev[productCode],
+        qty: numericValue
+      }
+    }));
+  };
+
+  // Handle serial number selection
+  const handleSerialNumberSelection = (productCode: string, serialNumber: string, checked: boolean) => {
+    setSelectedSerialNumbers(prev => {
+      const currentSelected = prev[productCode] || [];
+      let newSelected;
+      
+      if (checked) {
+        newSelected = [...currentSelected, serialNumber];
+      } else {
+        newSelected = currentSelected.filter(sn => sn !== serialNumber);
+      }
+      
+      // Update transfering count based on selected serial numbers
+      setTransferingQuantities(prevQty => ({
+        ...prevQty,
+        [productCode]: {
+          ...prevQty[productCode],
+          count: newSelected.length.toString()
+        }
+      }));
+      
+      return {
+        ...prev,
+        [productCode]: newSelected
+      };
+    });
+  };
+
+  // Handle product selection
+  const handleProductSelection = (indentNo: string, productCode: string, checked: boolean) => {
+    setSelectedProducts(prev => {
+      const currentSelected = prev[indentNo] || [];
+      let newSelected;
+      
+      if (checked) {
+        newSelected = [...currentSelected, productCode];
+      } else {
+        newSelected = currentSelected.filter(code => code !== productCode);
+      }
+      
+      return {
+        ...prev,
+        [indentNo]: newSelected
+      };
+    });
+  };
+
+  // Handle select all products for an indent
+  const handleSelectAllProducts = (indentNo: string, indentItems: IndentItem[], checked: boolean) => {
+    const productCodes = indentItems.map(item => item.ProductCode);
+    
+    setSelectedProducts(prev => ({
+      ...prev,
+      [indentNo]: checked ? productCodes : []
+    }));
+  };
+
+  // Handle source project change
+  const handleSourceChange = (value: string) => {
+    setFilters(prev => ({ ...prev, source: value }));
+    // If destination is the same as source, clear destination
+    if (value === prev.destination) {
+      setFilters(prev => ({ ...prev, destination: "" }));
+    }
+  };
+
+  // Handle destination project change
+  const handleDestinationChange = (value: string) => {
+    setFilters(prev => ({ ...prev, destination: value }));
+  };
+
+  // Create transfer API call
+  const createTransfer = async () => {
+    if (!selectedIndent || !filters.source || !filters.destination) {
+      setTransferMessage("Please select an indent, source, and destination project.");
+      setShowErrorDialog(true);
+      return;
+    }
+
+    if (filters.source === filters.destination) {
+      setTransferMessage("Source and destination projects cannot be the same.");
+      setShowErrorDialog(true);
+      return;
+    }
+
+    const selectedProductCodes = selectedProducts[selectedIndent.IndentNo] || [];
+    if (selectedProductCodes.length === 0) {
+      setTransferMessage("Please select at least one product to transfer.");
+      setShowErrorDialog(true);
+      return;
+    }
+
+    setTransferLoading(true);
+
+    try {
+      // Build products array
+      const products: TransferProduct[] = selectedProductCodes.map(productCode => {
+        const indentItem = selectedIndent.IndentItems.find(item => item.ProductCode === productCode);
+        if (!indentItem) return null;
+
+        const isAsset = selectedIndent.IsAsset;
+        const isConsumable = selectedIndent.IsConsumable;
+        const isInternal = selectedIndent.IsInternal;
+        const isExternal = selectedIndent.IsExternal;
+
+        // For products with serial numbers, IndentQty = 1, for others use Transfering Qty
+        const indentQty = indentItem.HasSerialNumber === 1 ? 1 : parseInt(transferingQuantities[productCode]?.qty || '0');
+        
+        // Serial numbers - only for products with serial numbers
+        const serialNumbers = indentItem.HasSerialNumber === 1 ? (selectedSerialNumbers[productCode] || []) : [];
+
+        return {
+          ProductId: parseInt(productCode),
+          UnitPrice: indentItem.UnitPrice,
+          GstPer: 18, // Default GST percentage
+          Total: indentItem.UnitPrice * indentQty,
+          InvRef: `INV-${Date.now()}`, // Generate invoice reference
+          IndentQty: indentQty,
+          IsAsset: isAsset,
+          IsConsumable: isConsumable,
+          IsInternal: isInternal,
+          IsExternal: isExternal,
+          Company: selectedIndent.Company || "Constelli Signals Pvt Ltd.",
+          CompanyAddress: selectedIndent.Address || "Company Address",
+          SerialNumbers: serialNumbers
+        };
+      }).filter(Boolean) as TransferProduct[];
+
+      const transferData: TransferRequest = {
+        IndentNo: selectedIndent.IndentNo,
+        FromProjectID: parseInt(filters.source),
+        ToProjectID: parseInt(filters.destination),
+        TransferDate: new Date(filters.invoiceDate).toISOString(),
+        Products: products
+      };
+
+      console.log("Creating transfer with data:", transferData);
+      console.log("=== POST API CALL BODY ===");
+      console.log("URL:", getApiUrl('/api/insertTransitTableLog'));
+      console.log("Request Body:", JSON.stringify(transferData, null, 2));
+      console.log("=== END POST API CALL BODY ===");
+
+      const url = getApiUrl('/api/insertTransitTableLog');
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          ...getAuthHeaders(),
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        body: JSON.stringify(transferData),
+        mode: "cors",
+        credentials: "omit",
+      });
+
+      console.log("Transfer API response status:", response.status);
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data: TransferResponse = await response.json();
+      console.log("Transfer API Response:", data);
+
+      if (data.status === 0) {
+        setTransferMessage(`Transfer created successfully for indent ${selectedIndent.IndentNo}`);
+        setShowSuccessDialog(true);
+      } else {
+        setTransferMessage(data.message || "Transfer creation failed. Please try again.");
+        setShowErrorDialog(true);
+      }
+    } catch (error) {
+      console.error("Error creating transfer:", error);
+      setTransferMessage("An error occurred while creating the transfer. Please try again.");
+      setShowErrorDialog(true);
+    } finally {
+      setTransferLoading(false);
+    }
+  };
+
+  // Initialize transfering quantities when indents are loaded
+  useEffect(() => {
+    if (searchedIndents.length > 0) {
+      const initialQuantities: Record<string, { qty: string; count: string }> = {};
+      const initialSerialNumbers: Record<string, string[]> = {};
+      const initialSelectedProducts: Record<string, string[]> = {};
+      
+      searchedIndents.forEach(indent => {
+        initialSelectedProducts[indent.IndentNo] = [];
+        indent.IndentItems.forEach(item => {
+          initialQuantities[item.ProductCode] = {
+            qty: '',
+            count: '0'
+          };
+          initialSerialNumbers[item.ProductCode] = [];
+        });
+      });
+      
+      setTransferingQuantities(initialQuantities);
+      setSelectedSerialNumbers(initialSerialNumbers);
+      setSelectedProducts(initialSelectedProducts);
+    }
+  }, [searchedIndents]);
+
+  // Fetch projects from API
+  const fetchProjects = async () => {
+    setProjectsLoading(true);
+    try {
+      const url = getApiUrl(API_CONFIG.ENDPOINTS.GET_PROJECTS);
+      console.log("Fetching projects from URL:", url);
+      
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          ...getAuthHeaders(),
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        mode: "cors",
+        credentials: "omit",
+      });
+      
+      console.log("Projects response status:", response.status);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log("Projects API Response:", data);
+      
+      if (data.status === 0 && data.data) {
+        setProjects(Array.isArray(data.data) ? data.data : []);
+        console.log("Updated projects:", Array.isArray(data.data) ? data.data : []);
+      } else {
+        console.warn("Unexpected projects API response structure:", data);
+        setProjects([]);
+      }
+    } catch (error) {
+      console.error("Error fetching projects:", error);
+      setProjects([]);
+    } finally {
+      setProjectsLoading(false);
+    }
+  };
+
+  // API call for indent search
+  const searchIndents = async (indentNo: string) => {
+    if (!indentNo.trim()) {
+      setSearchedIndents([]);
+      setSelectedIndent(null);
+      setDestinationDisabled(false);
+      setFilters(prev => ({ ...prev, destination: "" }));
+      setExpandedIndent(null);
+      return;
+    }
+    
+    setIndentLoading(true);
+    try {
+      const url = getApiUrl(`${API_CONFIG.ENDPOINTS.GET_INDENT_BY_NUMBER}?indentNo=${indentNo.trim()}`);
+      console.log("Searching indents with URL:", url);
+      
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          ...getAuthHeaders(),
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        mode: "cors",
+        credentials: "omit",
+      });
+      
+      console.log("Indent search response status:", response.status);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data: IndentSearchResponse = await response.json();
+      console.log("Indent search API Response:", data);
+      
+      if (data.status === 0 && data.data && Array.isArray(data.data) && data.data.length > 0) {
+        setSearchedIndents(data.data);
+        console.log("Updated searched indents:", data.data);
+        
+        // Extract LocationID from the first indent
+        const firstIndent = data.data[0];
+        const locationId = firstIndent.LocationID;
+        console.log("LocationID from indent:", locationId);
+        
+        // Find matching project by ProjectId
+        const matchingProject = projects.find(project => project.ProjectId === locationId);
+        console.log("Matching project:", matchingProject);
+        
+        if (matchingProject) {
+          // Set destination to the matching project and disable the dropdown
+          setFilters(prev => ({ ...prev, destination: matchingProject.ProjectId.toString() }));
+          setDestinationDisabled(true);
+          console.log("Destination set to:", matchingProject.ProjectName, "and disabled");
+        } else {
+          // No matching project found, keep destination empty and enabled
+          setFilters(prev => ({ ...prev, destination: "" }));
+          setDestinationDisabled(false);
+          console.log("No matching project found for LocationID:", locationId);
+        }
+      } else {
+        // No data or empty response, reset destination
+        setSearchedIndents([]);
+        setFilters(prev => ({ ...prev, destination: "" }));
+        setDestinationDisabled(false);
+        console.log("No indents found or empty response");
+      }
+    } catch (error) {
+      console.error("Error searching indents:", error);
+      setSearchedIndents([]);
+      setFilters(prev => ({ ...prev, destination: "" }));
+      setDestinationDisabled(false);
+    } finally {
+      setIndentLoading(false);
+    }
+  };
+
+  // Load projects on component mount
+  useEffect(() => {
+    fetchProjects();
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <header className="bg-gradient-to-r from-primary to-primary/90 shadow-xl">
+        <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
+          <div className="flex items-center space-x-4">
+            <Link to="/transfer-inventory">
+              <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10 backdrop-blur-sm">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Transfer Inventory
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-primary-foreground">New Transfer</h1>
+              <p className="text-primary-foreground/80 text-sm">Create a new inventory transfer</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="bg-white">
+        <div className="container mx-auto px-4 sm:px-6 py-8">
+          {/* Filters Section */}
+          <Card className="shadow-lg border-0 bg-white/50 backdrop-blur-sm mb-8">
+            <CardHeader>
+              <CardTitle>Transfer Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Row 1: Indent, Part Number, Product Name */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                  <Label htmlFor="indent">Indent</Label>
+                  <div className="relative">
+                    <Input
+                      id="indent"
+                      type="text"
+                      value={filters.indent}
+                      onChange={(e) => setFilters(prev => ({ ...prev, indent: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          searchIndents(filters.indent);
+                        }
+                      }}
+                      placeholder="Enter indent number and press Enter"
+                      className="mt-2"
+                    />
+                    {indentLoading && (
+                      <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                        <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="partNumber">Part Number</Label>
+                  <Input
+                    id="partNumber"
+                    type="text"
+                    value={filters.partNumber}
+                    onChange={(e) => setFilters(prev => ({ ...prev, partNumber: e.target.value }))}
+                    placeholder="Enter part number"
+                    className="mt-2"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="productName">Product Name</Label>
+                  <Input
+                    id="productName"
+                    type="text"
+                    value={filters.productName}
+                    onChange={(e) => setFilters(prev => ({ ...prev, productName: e.target.value }))}
+                    placeholder="Enter product name"
+                    className="mt-2"
+                  />
+                </div>
+              </div>
+
+              {/* Row 2: Source, Destination, Invoice Date */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="source">Source</Label>
+                  <select
+                    id="source"
+                    value={filters.source}
+                    onChange={(e) => handleSourceChange(e.target.value)}
+                    disabled={projectsLoading}
+                    className="w-full h-12 px-3 py-2 border border-input rounded-md bg-background text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                  >
+                    <option value="">{projectsLoading ? 'Loading projects...' : 'Select source project'}</option>
+                    {projects.map((project) => (
+                      <option key={project.ProjectId} value={project.ProjectId.toString()}>
+                        {project.ProjectName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="destination">Destination Project</Label>
+                  <select
+                    id="destination"
+                    value={filters.destination}
+                    onChange={(e) => handleDestinationChange(e.target.value)}
+                    disabled={projectsLoading || destinationDisabled}
+                    className={`w-full h-12 px-3 py-2 border border-input rounded-md bg-background text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent ${
+                      destinationDisabled ? 'bg-muted cursor-not-allowed' : ''
+                    }`}
+                  >
+                    <option value="">
+                      {projectsLoading ? 'Loading projects...' : 
+                       destinationDisabled ? 'Auto-selected from indent' : 'Select destination project'}
+                    </option>
+                    {projects.map((project) => (
+                      <option 
+                        key={project.ProjectId} 
+                        value={project.ProjectId.toString()}
+                        disabled={project.ProjectId.toString() === filters.source}
+                      >
+                        {project.ProjectName}
+                      </option>
+                    ))}
+                  </select>
+                  {destinationDisabled && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Destination automatically set from indent location
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="invoiceDate">Transfer Date</Label>
+                  <Input
+                    id="invoiceDate"
+                    type="date"
+                    value={filters.invoiceDate}
+                    onChange={(e) => setFilters(prev => ({ ...prev, invoiceDate: e.target.value }))}
+                    className="h-12 shadow-sm"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Indent Search Results */}
+          {filters.indent && !indentLoading && searchedIndents.length === 0 && (
+            <Card className="shadow-lg border-0 bg-white/50 backdrop-blur-sm mb-8">
+              <CardContent className="p-8 text-center">
+                <div className="text-muted-foreground">
+                  <p className="text-lg font-medium mb-2">No indents found</p>
+                  <p className="text-sm">No indents found for the search term: <span className="font-mono font-semibold">{filters.indent}</span></p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
+          {searchedIndents.length > 0 && (
+            <Card className="shadow-lg border-0 bg-white/50 backdrop-blur-sm mb-8">
+              <CardHeader>
+                <CardTitle>Search Results</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Select</TableHead>
+                        <TableHead>IndentNo</TableHead>
+                        <TableHead>CreatedOn</TableHead>
+                        <TableHead>CreatedBy</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Int/Ext</TableHead>
+                        <TableHead>Company</TableHead>
+                        <TableHead>Address</TableHead>
+                        <TableHead>Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {searchedIndents.map((indent) => (
+                        <React.Fragment key={indent.IndentNo}>
+                          <TableRow 
+                            className={`cursor-pointer hover:bg-muted/50 ${
+                              selectedIndent?.IndentNo === indent.IndentNo ? 'bg-primary/10 border-primary' : ''
+                            }`}
+                            onClick={() => setSelectedIndent(indent)}
+                          >
+                            <TableCell>
+                              <input
+                                type="radio"
+                                name="selectedIndent"
+                                checked={selectedIndent?.IndentNo === indent.IndentNo}
+                                onChange={() => setSelectedIndent(indent)}
+                                className="w-4 h-4 text-primary"
+                              />
+                            </TableCell>
+                            <TableCell className="font-medium">{indent.IndentNo}</TableCell>
+                            <TableCell>{new Date(indent.CreatedOn).toLocaleDateString()}</TableCell>
+                            <TableCell>{indent.CreatedBy}</TableCell>
+                            <TableCell>
+                              <Badge variant={indent.IsAsset ? "default" : "secondary"}>
+                                {indent.IsAsset ? "Asset" : indent.IsConsumable ? "Consumable" : "Unknown"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={indent.IsInternal ? "default" : "secondary"}>
+                                {indent.IsInternal ? "Internal" : "External"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>{indent.Company || 'N/A'}</TableCell>
+                            <TableCell>{indent.Address || 'N/A'}</TableCell>
+                            <TableCell>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandedIndent(expandedIndent === indent.IndentNo ? null : indent.IndentNo);
+                                }}
+                              >
+                                {expandedIndent === indent.IndentNo ? (
+                                  <>
+                                    <ChevronUp className="w-4 h-4 mr-1" />
+                                    Hide
+                                  </>
+                                ) : (
+                                  <>
+                                    <Eye className="w-4 h-4 mr-1" />
+                                    View
+                                  </>
+                                )}
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                          
+                          {/* Expanded Product Details */}
+                          {expandedIndent === indent.IndentNo && (
+                            <TableRow>
+                              <TableCell colSpan={9} className="p-0">
+                                <Card className="m-4 shadow-md">
+                                  <CardHeader className="pb-4">
+                                    <div className="flex items-center justify-between">
+                                      <CardTitle className="flex items-center text-lg">
+                                        <Eye className="w-5 h-5 mr-2 text-primary" />
+                                        Products in Indent - {indent.IndentNo}
+                                      </CardTitle>
+                                      <div className="flex items-center space-x-4">
+                                        <div className="flex items-center space-x-2">
+                                          <input
+                                            type="checkbox"
+                                            id={`select-all-${indent.IndentNo}`}
+                                            checked={selectedProducts[indent.IndentNo]?.length === indent.IndentItems.length && indent.IndentItems.length > 0}
+                                            onChange={(e) => handleSelectAllProducts(indent.IndentNo, indent.IndentItems, e.target.checked)}
+                                            className="w-4 h-4 text-primary"
+                                          />
+                                          <label htmlFor={`select-all-${indent.IndentNo}`} className="text-sm font-medium">
+                                            Select All Products
+                                          </label>
+                                        </div>
+                                        <Badge variant="outline" className="text-sm">
+                                          {selectedProducts[indent.IndentNo]?.length || 0} of {indent.IndentItems.length} selected
+                                        </Badge>
+                                      </div>
+                                    </div>
+                                  </CardHeader>
+                                  <CardContent>
+                                    {/* Indent Details */}
+                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-secondary/20 rounded-lg mb-6">
+                                      <div>
+                                        <Label className="text-sm font-medium text-muted-foreground">Indent Number</Label>
+                                        <p className="font-semibold">{indent.IndentNo}</p>
+                                      </div>
+                                      <div>
+                                        <Label className="text-sm font-medium text-muted-foreground">Created By</Label>
+                                        <p className="font-semibold">{indent.CreatedBy}</p>
+                                      </div>
+                                      <div>
+                                        <Label className="text-sm font-medium text-muted-foreground">Created On</Label>
+                                        <p className="font-semibold">{new Date(indent.CreatedOn).toLocaleDateString()}</p>
+                                      </div>
+                                      <div>
+                                        <Label className="text-sm font-medium text-muted-foreground">Type</Label>
+                                        <Badge variant={indent.IsAsset ? "default" : "secondary"}>
+                                          {indent.IsAsset ? "Asset" : indent.IsConsumable ? "Consumable" : "Unknown"}
+                                        </Badge>
+                                      </div>
+                                    </div>
+                                    
+                                    {/* Products Table */}
+                                    <div>
+                                      <Label className="text-sm font-medium text-muted-foreground mb-2 block">Products</Label>
+                                      <div className="overflow-x-auto">
+                                        <Table>
+                                          <TableHeader>
+                                            <TableRow>
+                                              <TableHead>Select</TableHead>
+                                              <TableHead>Part Number</TableHead>
+                                              <TableHead>Title</TableHead>
+                                              <TableHead>Has Serial Number</TableHead>
+                                              <TableHead>Indent Qty</TableHead>
+                                              <TableHead>Transferring Qty</TableHead>
+                                              <TableHead>Count</TableHead>
+                                              <TableHead>Serial Numbers</TableHead>
+                                              <TableHead>Transferring Count</TableHead>
+                                              <TableHead>Unit Price</TableHead>
+                                            </TableRow>
+                                          </TableHeader>
+                                          <TableBody>
+                                            {indent.IndentItems.map((item, index) => (
+                                              <TableRow 
+                                                key={index}
+                                                className={`hover:bg-muted/30 ${
+                                                  selectedProducts[indent.IndentNo]?.includes(item.ProductCode) 
+                                                    ? 'bg-primary/5 border-primary/20' 
+                                                    : ''
+                                                }`}
+                                              >
+                                                <TableCell>
+                                                  <input
+                                                    type="checkbox"
+                                                    id={`product-${indent.IndentNo}-${item.ProductCode}`}
+                                                    checked={selectedProducts[indent.IndentNo]?.includes(item.ProductCode) || false}
+                                                    onChange={(e) => handleProductSelection(indent.IndentNo, item.ProductCode, e.target.checked)}
+                                                    className="w-4 h-4 text-primary"
+                                                  />
+                                                </TableCell>
+                                                <TableCell className="font-medium">{item.PartNumber}</TableCell>
+                                                <TableCell>{item.Title}</TableCell>
+                                                <TableCell>
+                                                  <div className="flex items-center">
+                                                    {item.HasSerialNumber === 1 ? (
+                                                      <>
+                                                        <CheckCircle className="w-4 h-4 text-green-600 mr-1" />
+                                                        <span className="text-green-600 font-semibold">Yes</span>
+                                                      </>
+                                                    ) : (
+                                                      <>
+                                                        <XCircle className="w-4 h-4 text-red-600 mr-1" />
+                                                        <span className="text-red-600 font-semibold">No</span>
+                                                      </>
+                                                    )}
+                                                  </div>
+                                                </TableCell>
+                                                <TableCell className="font-semibold text-green-600">
+                                                  {item.HasSerialNumber === 1 ? '-' : item.IndentQty}
+                                                </TableCell>
+                                                <TableCell>
+                                                  {item.HasSerialNumber === 0 ? (
+                                                    <Input
+                                                      type="text"
+                                                      value={transferingQuantities[item.ProductCode]?.qty || ''}
+                                                      onChange={(e) => handleTransferingQtyChange(item.ProductCode, e.target.value)}
+                                                      placeholder="Enter qty"
+                                                      className="w-20 h-8 text-sm"
+                                                    />
+                                                  ) : (
+                                                    <span className="text-muted-foreground">-</span>
+                                                  )}
+                                                </TableCell>
+                                                <TableCell className="font-semibold text-blue-600">
+                                                  {item.HasSerialNumber === 1 ? item.IndentQty : '-'}
+                                                </TableCell>
+                                                <TableCell>
+                                                  {item.HasSerialNumber === 1 ? (
+                                                    <div className="space-y-2">
+                                                      {item.SerialNumbers.map((serial, idx) => (
+                                                        <div key={idx} className="flex items-center space-x-2">
+                                                          <input
+                                                            type="checkbox"
+                                                            id={`serial-${item.ProductCode}-${idx}`}
+                                                            checked={selectedSerialNumbers[item.ProductCode]?.includes(serial) || false}
+                                                            onChange={(e) => handleSerialNumberSelection(item.ProductCode, serial, e.target.checked)}
+                                                            className="w-4 h-4 text-primary"
+                                                          />
+                                                          <label htmlFor={`serial-${item.ProductCode}-${idx}`} className="text-sm">
+                                                            <Badge variant="outline" className="cursor-pointer">
+                                                              {serial}
+                                                            </Badge>
+                                                          </label>
+                                                        </div>
+                                                      ))}
+                                                    </div>
+                                                  ) : (
+                                                    <span className="text-muted-foreground">-</span>
+                                                  )}
+                                                </TableCell>
+                                                <TableCell>
+                                                  {item.HasSerialNumber === 1 ? (
+                                                    <Input
+                                                      type="text"
+                                                      value={transferingQuantities[item.ProductCode]?.count || '0'}
+                                                      readOnly
+                                                      placeholder="Auto count"
+                                                      className="w-20 h-8 text-sm bg-muted cursor-not-allowed"
+                                                    />
+                                                  ) : (
+                                                    <span className="text-muted-foreground">-</span>
+                                                  )}
+                                                </TableCell>
+                                                <TableCell className="font-semibold text-blue-600">₹{item.UnitPrice.toLocaleString()}</TableCell>
+                                              </TableRow>
+                                            ))}
+                                          </TableBody>
+                                        </Table>
+                                      </div>
+                                    </div>
+                                  </CardContent>
+                                </Card>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </React.Fragment>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4">
+            <Button
+              variant="default"
+              size="lg"
+              disabled={!selectedIndent || transferLoading}
+              onClick={createTransfer}
+              className="shadow-lg hover:shadow-xl transition-all duration-300"
+            >
+              {transferLoading ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Creating Transfer...
+                </>
+              ) : (
+                'Create Transfer'
+              )}
+            </Button>
+          </div>
+        </div>
+      </main>
+
+      {/* Success Dialog */}
+      <Dialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center text-green-600">
+              <CheckCircle className="w-6 h-6 mr-2" />
+              Transfer Created Successfully
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-muted-foreground">{transferMessage}</p>
+          </div>
+          <div className="flex justify-end">
+            <Button onClick={() => {
+              setShowSuccessDialog(false);
+              navigate("/transfer-inventory");
+            }} className="bg-green-600 hover:bg-green-700">
+              OK
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Error Dialog */}
+      <Dialog open={showErrorDialog} onOpenChange={setShowErrorDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center text-red-600">
+              <XCircle className="w-6 h-6 mr-2" />
+              Transfer Failed
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-muted-foreground">{transferMessage}</p>
+          </div>
+          <div className="flex justify-end">
+            <Button onClick={() => setShowErrorDialog(false)} variant="destructive">
+              OK
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default NewTransfer;

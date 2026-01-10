@@ -1,0 +1,37 @@
+{
+  "status": 0,
+  "message": "Success",
+  "data": [
+    {
+      "CategoryId": 1,
+      "CategoryName": "Resistors",
+      "Description": "Electronic resistors",
+      "CreatedDate": "2024-01-01T00:00:00"
+    },
+    {
+      "CategoryId": 2,
+      "CategoryName": "Capacitors",
+      "Description": "Electronic capacitors",
+      "CreatedDate": "2024-01-01T00:00:00"
+    },
+    {
+      "CategoryId": 3,
+      "CategoryName": "Microcontrollers",
+      "Description": "Microcontroller boards and modules",
+      "CreatedDate": "2024-01-01T00:00:00"
+    },
+    {
+      "CategoryId": 4,
+      "CategoryName": "Cables",
+      "Description": "Various types of cables",
+      "CreatedDate": "2024-01-01T00:00:00"
+    },
+    {
+      "CategoryId": 5,
+      "CategoryName": "Power Supplies",
+      "Description": "Power supply units",
+      "CreatedDate": "2024-01-01T00:00:00"
+    }
+  ]
+}
+
